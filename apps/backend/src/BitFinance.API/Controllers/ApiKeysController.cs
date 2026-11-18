@@ -87,7 +87,7 @@ public class ApiKeysController : ControllerBase
         apiKey.Organizations.Select(ToResponse).OrderBy(organization => organization.Name).ToList());
 
     private static ApiKeyOrganizationResponse ToResponse(ApiKeyOrganization scope) =>
-        new(scope.OrganizationId, scope.Organization.Name, scope.Access);
+        new(scope.OrganizationId, scope.Organization.Name, scope.Access, scope.Organization.Currency);
 
     private ActionResult ToErrorResponse(Error error) => error.Type switch
     {

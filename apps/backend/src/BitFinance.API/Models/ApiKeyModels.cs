@@ -23,7 +23,8 @@ public record ApiKeyResponse(
 public record ApiKeyOrganizationResponse(
     Guid OrganizationId,
     string Name,
-    [property: JsonConverter(typeof(ApiKeyAccessConverter))] ApiKeyAccess Access);
+    [property: JsonConverter(typeof(ApiKeyAccessConverter))] ApiKeyAccess Access,
+    [property: JsonConverter(typeof(JsonStringEnumConverter))] Currency Currency);
 
 // Accepts only the names as text; the default converter would also take numbers.
 public sealed class ApiKeyAccessConverter() : JsonStringEnumConverter<ApiKeyAccess>(allowIntegerValues: false);

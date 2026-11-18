@@ -136,9 +136,10 @@ public sealed class BitFinancePrompts
         };
 
     private static string BuildOrganizationScopeInstruction(string? organizationId) =>
-        string.IsNullOrWhiteSpace(organizationId)
+        (string.IsNullOrWhiteSpace(organizationId)
             ? "If the API key accesses more than one organization, call `bitfinance_list_organizations` first and ask which organization to use; otherwise omit `organizationId`."
-            : $"Use organizationId `{organizationId.Trim()}` on all organization-scoped tool calls.";
+            : $"Use organizationId `{organizationId.Trim()}` on all organization-scoped tool calls.")
+        + " Show amounts in the organization's currency, which `bitfinance_get_organization` returns.";
 
     private static int ParseMonths(string? months, int defaultMonths)
     {
