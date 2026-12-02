@@ -360,7 +360,10 @@ jobs:
           fi
           echo "Recorded IMAGE_TAG=$IMAGE_TAG in .env"
 
-          if docker compose "${COMPOSE_FILES[@]}" config --services | grep -qx bitfinance-alloy; then
+          # Not piped into grep -q: with pipefail, grep exiting early makes
+          # compose fail on a broken pipe and the check reads as false.
+          COMPOSE_SERVICES="$(docker compose "${COMPOSE_FILES[@]}" config --services)"
+          if grep -qx bitfinance-alloy <<<"$COMPOSE_SERVICES"; then
             echo "Updating the Grafana Alloy collector..."
             # The config is bind-mounted as a file and was replaced above, so the
             # running container still sees the old one until it is recreated.
