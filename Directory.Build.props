@@ -1,0 +1,8 @@
+<Project>
+
+    <!-- Dependency scanners (Trivy, used by Warden) read packages.lock.json, not PackageReference items. -->
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    </PropertyGroup>
+
+</Project>
