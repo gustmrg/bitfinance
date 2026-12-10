@@ -19,8 +19,12 @@
         <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
         <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.15" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+        <!-- Pinned to pick up the security fix for CVE-2026-128145. Microsoft.IdentityModel.Tokens
+             (pulled in by Microsoft.AspNetCore.Authentication.JwtBearer) only requires >= 10.0.2,
+             so the vulnerable version would otherwise be resolved transitively. -->
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
           <PrivateAssets>all</PrivateAssets>
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
