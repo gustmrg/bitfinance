@@ -215,10 +215,13 @@ def main():
                 assert any(record.trace_id.hex() == registration_trace_id for export in capture['logs']
                            for group in export.resource_logs for scope in group.scope_logs
                            for record in scope.log_records), 'Missing log/trace correlation'
-                metric_services = {attribute.value.string_value for export in capture['metrics']
-                                   for group in export.resource_metrics for attribute in group.resource.attributes
-                                   if attribute.key == 'service.name'}
-                assert {'bitfinance-api', 'bitfinance-mcp'} <= metric_services
+            def metric_services():
+                with capture_lock:
+                    return {attribute.value.string_value for export in capture['metrics']
+                            for group in export.resource_metrics for attribute in group.resource.attributes
+                            if attribute.key == 'service.name'}
+            # Any API export satisfies the wait above; the MCP's may still be in flight after the Alloy restart.
+            wait_for(lambda: {'bitfinance-api', 'bitfinance-mcp'} <= metric_services(), 'API and MCP metrics')
             def metric_names():
                 with capture_lock:
                     return {metric.name for export in capture['metrics'] for group in export.resource_metrics
