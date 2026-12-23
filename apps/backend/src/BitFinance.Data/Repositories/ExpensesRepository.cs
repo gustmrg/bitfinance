@@ -146,7 +146,10 @@ public class ExpensesRepository : IExpensesRepository
     {
         return await _dbContext.Set<Expense>()
             .AsNoTracking()
-            .Where(e => e.OrganizationId == organizationId && e.OccurredAt >= startUtc && e.OccurredAt < endUtc)
+            .Where(e => e.OrganizationId == organizationId
+                        && e.Status != ExpenseStatus.Cancelled
+                        && e.OccurredAt >= startUtc
+                        && e.OccurredAt < endUtc)
             .ToListAsync();
     }
 
@@ -162,7 +165,8 @@ public class ExpensesRepository : IExpensesRepository
     {
         var query = _dbContext.Set<Expense>()
             .AsNoTracking()
-            .Where(expense => expense.OrganizationId == organizationId);
+            .Where(expense => expense.OrganizationId == organizationId
+                              && expense.Status != ExpenseStatus.Cancelled);
 
         if (startDate.HasValue)
         {
