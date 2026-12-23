@@ -6,7 +6,7 @@ on:
   workflow_call:
     inputs:
       app:
-        description: "App to validate: backend, frontend or mcp-server"
+        description: "App to validate: backend, frontend, mcp-server or cli"
         required: true
         type: string
 
@@ -24,19 +24,19 @@ jobs:
           persist-credentials: false
 
       - name: Check app name
-        if: ${{ !contains(fromJSON('["backend", "frontend", "mcp-server"]'), inputs.app) }}
+        if: ${{ !contains(fromJSON('["backend", "frontend", "mcp-server", "cli"]'), inputs.app) }}
         run: |
           echo "::error::Unknown app '${{ inputs.app }}'."
           exit 1
 
       - name: Set up .NET
-        if: inputs.app == 'backend' || inputs.app == 'mcp-server'
+        if: inputs.app != 'frontend'
         uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: "10.0.x"
 
       - name: Cache NuGet packages
-        if: inputs.app == 'backend' || inputs.app == 'mcp-server'
+        if: inputs.app != 'frontend'
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ~/.nuget/packages
@@ -78,6 +78,14 @@ jobs:
       - name: Test MCP server
         if: inputs.app == 'mcp-server'
         run: dotnet test apps/mcp-server/tests/BitFinance.MCP.UnitTests/BitFinance.MCP.UnitTests.csproj --disable-build-servers -v:minimal
+
+      - name: Build CLI
+        if: inputs.app == 'cli'
+        run: dotnet build apps/cli/src/BitFinance.Cli.csproj --disable-build-servers -v:minimal
+
+      - name: Test CLI
+        if: inputs.app == 'cli'
+        run: dotnet test apps/cli/tests/BitFinance.Cli.UnitTests/BitFinance.Cli.UnitTests.csproj --disable-build-servers -v:minimal
 
       - name: Install pnpm
         if: inputs.app == 'frontend'

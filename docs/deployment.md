@@ -1,6 +1,6 @@
 # Releases and deployment
 
-BitFinance has three independently released apps: **backend**, **mcp-server** and **frontend**. Each app has its own version and its own release tags (`backend/v1.12.4`, `mcp-server/v0.5.1`, `frontend/v2.1.3`), and all of them deploy to the same production server.
+BitFinance has four independently released apps: **backend**, **mcp-server**, **frontend** and **cli**. Each app has its own version and its own release tags (`backend/v1.12.4`, `mcp-server/v0.5.1`, `frontend/v2.1.3`, `cli/v0.1.0`). The first three deploy to the same production server; the CLI is published as binaries on its GitHub release.
 
 ## Overview
 
@@ -17,7 +17,7 @@ flowchart LR
 1. Pull requests are validated by **Main Validation**. They never change app versions.
 2. When an app is ready to ship, someone runs the **Release** workflow for that app on `main`.
 3. Release bumps the version, validates the app, commits the bump, tags it, creates a GitHub release titled `BitFinance <App> vX.Y.Z` and calls the app's publish workflow.
-4. The publish workflow builds from the tag and deploys it to production.
+4. The publish workflow builds from the tag and deploys it to production, or attaches the binaries to the release for the CLI.
 
 ## Workflows
 
@@ -30,12 +30,13 @@ flowchart LR
 | Backend Publish | `backend-docker-publish.yml` | Called by Release, or manual to republish | Docker image, database migrations and API deploy |
 | MCP Server Publish | `mcp-docker-publish.yml` | Called by Release, or manual to republish | Docker image and MCP server deploy |
 | Frontend Publish | `frontend-deploy.yml` | Called by Release, or manual to republish | Static build and atomic deploy |
+| CLI Publish | `cli-publish.yml` | Called by Release, or manual to republish | Linux x64 and ARM64 binaries on the GitHub release |
 
 ## Releasing an app
 
 Run **Actions → Release → Run workflow** on `main`:
 
-- **app**: `backend`, `frontend` or `mcp-server`
+- **app**: `backend`, `frontend`, `mcp-server` or `cli`
 - **version**: `patch`, `minor`, `major`, or an exact version such as `1.13.0` or `2.0.0-beta.1`
 
 The workflow then runs these jobs:
@@ -58,6 +59,7 @@ An exact version equal to the current one, for example releasing `0.5.1` when th
 | backend | `<Version>` in `apps/backend/src/BitFinance.API/BitFinance.API.csproj` |
 | mcp-server | `<Version>` in `apps/mcp-server/src/BitFinance.MCP.csproj` |
 | frontend | `version` in `apps/frontend/package.json` |
+| cli | `<Version>` in `apps/cli/src/BitFinance.Cli.csproj` |
 
 `AssemblyVersion` and `FileVersion` are derived from `<Version>` by the .NET SDK. Do not add them back to the csproj files.
 
@@ -70,7 +72,7 @@ node scripts/bump-version.mjs backend patch   # writes and prints the next versi
 
 ## What each publish workflow deploys
 
-All publish workflows build from the release tag (`<app>/v<version>`), first check that the project file declares that same version, and run in the `production` GitHub environment. They reach the server through Tailscale and SSH.
+All publish workflows build from the release tag (`<app>/v<version>`) and first check that the project file declares that same version. Except for the CLI, they run in the `production` GitHub environment and reach the server through Tailscale and SSH.
 
 ### Backend
 
@@ -114,6 +116,11 @@ The MCP server reaches the API at `http://bitfinance-api:8080` over the backend'
 3. Switches the `/var/www/bitfinance/current` symlink to that release atomically (`mv -T`). The web server serves `current`.
 
 Release directories are immutable. Deploying a version that already exists on the server reuses its files and only switches `current`.
+
+### CLI
+
+1. Builds self-contained `linux-x64` and `linux-arm64` executables on native runners and checks that each one runs and reports the released version.
+2. Attaches the archives and `checksums.txt` to the `cli/v<version>` GitHub release. It uses no production secrets and does not touch the server.
 
 ## Rolling back or republishing
 
