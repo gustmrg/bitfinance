@@ -24,15 +24,17 @@ permissions:
 
 jobs:
   validate:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: backend/v${{ inputs.version }}
+          persist-credentials: false
 
       - name: Set release version
         id: version
@@ -84,26 +86,26 @@ jobs:
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
-      packages: write
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: backend/v${{ inputs.version }}
+          ref: backend/v${{ needs.validate.outputs.version }}
+          persist-credentials: false
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Log in to Docker Hub
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Docker metadata
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           labels: |
@@ -111,7 +113,7 @@ jobs:
 
       - name: Build and push by digest
         id: build
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./apps/backend/src
           file: ./apps/backend/src/BitFinance.API/Dockerfile
@@ -131,7 +133,7 @@ jobs:
           touch "${{ runner.temp }}/digests/${digest#sha256:}"
 
       - name: Upload digest
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: backend-digests-${{ matrix.artifact-suffix }}
           path: ${{ runner.temp }}/digests/*
@@ -145,24 +147,23 @@ jobs:
       - build
     permissions:
       contents: read
-      packages: write
 
     steps:
       - name: Download digests
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           path: ${{ runner.temp }}/digests
           pattern: backend-digests-*
           merge-multiple: true
 
       - name: Log in to Docker Hub
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Create manifest list and push
         working-directory: ${{ runner.temp }}/digests
@@ -191,9 +192,10 @@ jobs:
 
     steps:
       - name: Checkout compose files
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: backend/v${{ needs.validate.outputs.version }}
+          persist-credentials: false
           sparse-checkout: |
             apps/backend/docker-compose.yml
             apps/backend/docker-compose.prod.yml
@@ -201,7 +203,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Connect to Tailscale
-        uses: tailscale/github-action@v4
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
@@ -211,8 +213,8 @@ jobs:
         env:
           IMAGE_TAG: ${{ needs.validate.outputs.version }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_KEY }}
-          SSH_HOST_IP: ${{ secrets.SSH_HOST }}
           TAILSCALE_HOST: ${{ secrets.TAILSCALE_HOST }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
           SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
           SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
@@ -224,11 +226,19 @@ jobs:
             exit 1
           fi
 
-          TARGET_HOST="${TAILSCALE_HOST:-$SSH_HOST_IP}"
+          if [ -z "$TAILSCALE_HOST" ]; then
+            echo "::error::The TAILSCALE_HOST secret is not set."
+            exit 1
+          fi
 
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          ssh-keyscan -p "$SSH_PORT" -H "$TARGET_HOST" > ~/.ssh/known_hosts
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::SSH_KNOWN_HOSTS secret is not set; falling back to ssh-keyscan over Tailscale."
+            ssh-keyscan -p "$SSH_PORT" -H "$TAILSCALE_HOST" > ~/.ssh/known_hosts
+          fi
           chmod 600 ~/.ssh/known_hosts
 
           KEY_FILE="$(mktemp)"
@@ -245,23 +255,22 @@ jobs:
           )
 
           echo "Checking SSH connectivity to deployment host..."
-          ssh "${SSH_OPTS[@]}" "$SSH_USERNAME@$TARGET_HOST" \
-            'echo "SSH auth OK"; echo "Remote host: $(hostname)"'
+          ssh "${SSH_OPTS[@]}" "$SSH_USERNAME@$TAILSCALE_HOST" 'echo "SSH auth OK"'
 
           printf -v REMOTE_IMAGE_TAG '%q' "$IMAGE_TAG"
           printf -v REMOTE_DEPLOY_PATH '%q' "$DEPLOY_PATH"
 
-          ssh "${SSH_OPTS[@]}" "$SSH_USERNAME@$TARGET_HOST" \
+          ssh "${SSH_OPTS[@]}" "$SSH_USERNAME@$TAILSCALE_HOST" \
             "mkdir -p $REMOTE_DEPLOY_PATH/observability/alloy"
 
           echo "Uploading compose and collector files from backend/v$IMAGE_TAG..."
           for file in docker-compose.yml docker-compose.prod.yml observability/alloy/config.alloy; do
             scp -i "$KEY_FILE" -P "$SSH_PORT" \
               -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-              "apps/backend/$file" "$SSH_USERNAME@$TARGET_HOST:$DEPLOY_PATH/$file.new"
+              "apps/backend/$file" "$SSH_USERNAME@$TAILSCALE_HOST:$DEPLOY_PATH/$file.new"
           done
 
-          ssh "${SSH_OPTS[@]}" "$SSH_USERNAME@$TARGET_HOST" \
+          ssh "${SSH_OPTS[@]}" "$SSH_USERNAME@$TAILSCALE_HOST" \
             "IMAGE_TAG=$REMOTE_IMAGE_TAG DEPLOY_PATH=$REMOTE_DEPLOY_PATH bash -s" <<'REMOTE'
           set -Eeuo pipefail
 
@@ -270,14 +279,12 @@ jobs:
           on_error() {
             status=$?
             line=$1
-            echo "::error::Remote backend deploy failed at line ${line} with exit code ${status}"
+            echo "::error::Remote backend deploy failed at line ${line} with exit code ${status}. Inspect container logs on the server or in Grafana Cloud."
 
             if [ -n "${DEPLOY_PATH:-}" ] && [ -d "$DEPLOY_PATH" ]; then
               cd "$DEPLOY_PATH" || true
               echo "Compose status after failure:"
               docker compose "${COMPOSE_FILES[@]}" ps bitfinance-api || true
-              echo "Recent backend logs after failure:"
-              docker compose "${COMPOSE_FILES[@]}" logs --tail 60 bitfinance-api || true
             fi
 
             exit "$status"
@@ -285,14 +292,12 @@ jobs:
 
           trap 'on_error $LINENO' ERR
 
-          echo "Deploy path: $DEPLOY_PATH"
           if [ ! -d "$DEPLOY_PATH" ]; then
-            echo "::error::Deploy path does not exist: $DEPLOY_PATH"
+            echo "::error::Configured deploy directory does not exist on the server."
             exit 1
           fi
 
           cd "$DEPLOY_PATH"
-          echo "Current directory: $(pwd)"
 
           ALLOY_CONFIG=observability/alloy/config.alloy
 
@@ -388,12 +393,8 @@ jobs:
               echo "Grafana Alloy is ready"
             else
               echo "::warning::Grafana Alloy did not become ready. The backend release is unaffected; check 'docker compose logs bitfinance-alloy' on the server."
-              docker compose "${COMPOSE_FILES[@]}" logs --tail 40 bitfinance-alloy || true
             fi
           else
             echo "Observability profile is not enabled on the server; skipping Grafana Alloy"
           fi
-
-          echo "Recent backend logs:"
-          docker compose "${COMPOSE_FILES[@]}" logs --tail 40 bitfinance-api
           REMOTE
