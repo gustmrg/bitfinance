@@ -86,13 +86,18 @@ For production, bind the Docker port to the VPS Tailscale address and firewall p
 
 - `bitfinance_list_organizations`
 - `bitfinance_get_organization`
+- `bitfinance_get_budget`
+- `bitfinance_upsert_budget`
+- `bitfinance_get_dashboard_summary`
 - `bitfinance_get_upcoming_bills`
 - `bitfinance_get_recent_expenses`
+- `bitfinance_get_spending_report`
 - `bitfinance_list_bills`
 - `bitfinance_get_bill`
 - `bitfinance_create_bill`
 - `bitfinance_update_bill`
 - `bitfinance_delete_bill`
+- `bitfinance_list_bill_series`
 - `bitfinance_stop_bill_series`
 - `bitfinance_upload_bill_document`
 - `bitfinance_get_bill_document_download_url`
@@ -100,10 +105,20 @@ For production, bind the Docker port to the VPS Tailscale address and firewall p
 - `bitfinance_list_expenses`
 - `bitfinance_get_expense`
 - `bitfinance_create_expense`
+- `bitfinance_create_expenses`
 - `bitfinance_update_expense`
 - `bitfinance_upload_expense_document`
 - `bitfinance_get_expense_document_download_url`
 - `bitfinance_delete_expense_document`
+
+## Prompts
+
+The server also exposes built-in MCP prompts to guide agents through common financial workflows:
+
+- `bitfinance_monthly_review` — structured monthly financial review using dashboard summary, multi-month spending trends, upcoming bills, and active bill series.
+- `bitfinance_budget_forecast` — end-of-month spending projection against the organization's configured monthly budget.
+- `bitfinance_audit_recurring_costs` — audit of active recurring/installment bill series and recent expenses to uncover untracked subscriptions or fixed costs.
+- `bitfinance_import_statement` — guided, duplicate-checked batch import of expenses from a user-provided bank statement or credit card bill.
 
 Bill and expense document uploads accept base64 content from a remote agent, so the file does not need to exist on the MCP server filesystem. Supported document extensions are `.pdf`, `.jpg`, `.jpeg`, `.png`, `.doc`, and `.docx`, up to 10 MB decoded size. File uploads require a Basic or Premium organization plan; Free and expired plans are rejected by the BitFinance API.
 
@@ -113,7 +128,9 @@ Bill and expense document downloads return a temporary signed URL with file meta
 
 Updating or deleting a generated bill affects only that occurrence. Use `bitfinance_stop_bill_series` to prevent future occurrences; it also deletes unpaid occurrences due after today, while past, current, and paid occurrences are preserved.
 
-Bills and expenses accept optional notes up to 2,000 characters. Expenses also accept `Cash`, `CreditCard`, `DebitCard`, `Pix`, `BankTransfer`, `Boleto`, or `Other` as a payment method. Expense list filters are applied by the API across all pages, and the response includes totals for all matching records. On update, omit notes or payment method to preserve it, or pass an empty string to clear it.
+Bills and expenses accept optional notes up to 2,000 characters. Expenses also accept `Cash`, `CreditCard`, `DebitCard`, `Pix`, `BankTransfer`, `Boleto`, or `Other` as a payment method. Both `bitfinance_list_bills` (with optional `type`: `OneTime`, `Recurring`, `Installment`) and `bitfinance_list_expenses` return aggregate summary totals across all matching records. On update, omit notes or payment method to preserve it, or pass an empty string to clear it.
+
+`bitfinance_get_dashboard_summary` and `bitfinance_get_spending_report` provide aggregate budget, monthly trend, and category breakdowns without paginating raw records. `bitfinance_get_budget` returns `configured: false` when no budget is configured yet, and `bitfinance_upsert_budget` requires both `ReadWrite` API key access and an `Owner` or `Admin` role in the organization.
 
 ## Example agent interactions
 

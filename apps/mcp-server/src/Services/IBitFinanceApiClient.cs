@@ -6,9 +6,14 @@ public interface IBitFinanceApiClient
 {
     Task<List<ApiKeyOrganizationResponse>> ListOrganizationsAsync(CancellationToken cancellationToken = default);
     Task<OrganizationDetailsResponse> GetOrganizationAsync(Guid? organizationId = null, CancellationToken cancellationToken = default);
-    Task<UpcomingBillsResponse> GetUpcomingBillsAsync(Guid? organizationId = null, CancellationToken cancellationToken = default);
-    Task<RecentExpensesResponse> GetRecentExpensesAsync(Guid? organizationId = null, CancellationToken cancellationToken = default);
-    Task<PagedResponse<BillResponse>> ListBillsAsync(Guid? organizationId = null, int page = 1, int pageSize = 100, DateTimeOffset? from = null, DateTimeOffset? to = null, string? status = null, string? description = null, CancellationToken cancellationToken = default);
+    Task<BudgetStatusResponse> GetBudgetAsync(Guid? organizationId = null, CancellationToken cancellationToken = default);
+    Task<BudgetResponse> UpsertBudgetAsync(decimal amount, Guid? organizationId = null, CancellationToken cancellationToken = default);
+    Task<DashboardSummaryResponse> GetDashboardSummaryAsync(Guid? organizationId = null, DateTimeOffset? from = null, DateTimeOffset? to = null, CancellationToken cancellationToken = default);
+    Task<UpcomingBillsResponse> GetUpcomingBillsAsync(Guid? organizationId = null, DateTimeOffset? from = null, DateTimeOffset? to = null, CancellationToken cancellationToken = default);
+    Task<RecentExpensesResponse> GetRecentExpensesAsync(Guid? organizationId = null, DateTimeOffset? from = null, DateTimeOffset? to = null, CancellationToken cancellationToken = default);
+    Task<ReportResponse> GetSpendingReportAsync(Guid? organizationId = null, int months = 6, CancellationToken cancellationToken = default);
+    Task<BillPageResponse> ListBillsAsync(Guid? organizationId = null, int page = 1, int pageSize = 100, DateTimeOffset? from = null, DateTimeOffset? to = null, string? status = null, string? description = null, string? type = null, CancellationToken cancellationToken = default);
+    Task<List<BillSeriesResponse>> ListBillSeriesAsync(Guid? organizationId = null, CancellationToken cancellationToken = default);
     Task<BillResponse> GetBillAsync(Guid billId, Guid? organizationId = null, CancellationToken cancellationToken = default);
     Task<BillResponse> CreateBillAsync(CreateBillRequest request, Guid? organizationId = null, CancellationToken cancellationToken = default);
     Task<UpdateBillResponse> UpdateBillAsync(Guid billId, UpdateBillRequest request, Guid? organizationId = null, CancellationToken cancellationToken = default);

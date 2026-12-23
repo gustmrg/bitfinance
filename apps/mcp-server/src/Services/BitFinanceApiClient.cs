@@ -55,27 +55,143 @@ public sealed class BitFinanceApiClient : IBitFinanceApiClient
             cancellationToken);
     }
 
-    public async Task<UpcomingBillsResponse> GetUpcomingBillsAsync(Guid? organizationId = null, CancellationToken cancellationToken = default)
+    public async Task<BudgetStatusResponse> GetBudgetAsync(Guid? organizationId = null, CancellationToken cancellationToken = default)
     {
         var resolvedOrganizationId = await ResolveOrganizationIdAsync(organizationId, cancellationToken);
+        var path = ApiPath($"organizations/{resolvedOrganizationId}/budget");
+        var client = _httpClientFactory.CreateClient(ClientName);
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Get, path);
+        using var response = await client.SendAsync(httpRequest, cancellationToken);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return new BudgetStatusResponse
+            {
+                Configured = false,
+                Budget = null
+            };
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new BitFinanceApiException(response.StatusCode, HttpMethod.Get.Method, path);
+        }
+
+        var budget = await response.Content.ReadFromJsonAsync(
+            BitFinanceJsonContext.Default.BudgetResponse,
+            cancellationToken);
+        if (budget is null)
+        {
+            throw new InvalidOperationException($"BitFinance API returned an empty response for GET {path}.");
+        }
+
+        return new BudgetStatusResponse
+        {
+            Configured = true,
+            Budget = budget
+        };
+    }
+
+    public async Task<BudgetResponse> UpsertBudgetAsync(
+        decimal amount,
+        Guid? organizationId = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (amount < 0)
+        {
+            throw new McpException("Budget amount must be greater than or equal to zero.");
+        }
+
+        var resolvedOrganizationId = await ResolveOrganizationIdAsync(organizationId, cancellationToken);
+        return await SendAsync(
+            HttpMethod.Put,
+            ApiPath($"organizations/{resolvedOrganizationId}/budget"),
+            BitFinanceJsonContext.Default.BudgetResponse,
+            cancellationToken,
+            new UpsertBudgetRequest(amount),
+            BitFinanceJsonContext.Default.UpsertBudgetRequest);
+    }
+
+    public async Task<DashboardSummaryResponse> GetDashboardSummaryAsync(
+        Guid? organizationId = null,
+        DateTimeOffset? from = null,
+        DateTimeOffset? to = null,
+        CancellationToken cancellationToken = default)
+    {
+        var resolvedOrganizationId = await ResolveOrganizationIdAsync(organizationId, cancellationToken);
+        var path = WithQuery(
+            ApiPath($"organizations/{resolvedOrganizationId}/dashboard/summary"),
+            ("from", from?.UtcDateTime.ToString("O")),
+            ("to", to?.UtcDateTime.ToString("O")));
+
         return await SendAsync(
             HttpMethod.Get,
+            path,
+            BitFinanceJsonContext.Default.DashboardSummaryResponse,
+            cancellationToken);
+    }
+
+    public async Task<UpcomingBillsResponse> GetUpcomingBillsAsync(
+        Guid? organizationId = null,
+        DateTimeOffset? from = null,
+        DateTimeOffset? to = null,
+        CancellationToken cancellationToken = default)
+    {
+        var resolvedOrganizationId = await ResolveOrganizationIdAsync(organizationId, cancellationToken);
+        var path = WithQuery(
             ApiPath($"organizations/{resolvedOrganizationId}/dashboard/upcoming-bills"),
+            ("from", from?.UtcDateTime.ToString("O")),
+            ("to", to?.UtcDateTime.ToString("O")));
+
+        return await SendAsync(
+            HttpMethod.Get,
+            path,
             BitFinanceJsonContext.Default.UpcomingBillsResponse,
             cancellationToken);
     }
 
-    public async Task<RecentExpensesResponse> GetRecentExpensesAsync(Guid? organizationId = null, CancellationToken cancellationToken = default)
+    public async Task<RecentExpensesResponse> GetRecentExpensesAsync(
+        Guid? organizationId = null,
+        DateTimeOffset? from = null,
+        DateTimeOffset? to = null,
+        CancellationToken cancellationToken = default)
     {
         var resolvedOrganizationId = await ResolveOrganizationIdAsync(organizationId, cancellationToken);
+        var path = WithQuery(
+            ApiPath($"organizations/{resolvedOrganizationId}/dashboard/recent-expenses"),
+            ("from", from?.UtcDateTime.ToString("O")),
+            ("to", to?.UtcDateTime.ToString("O")));
+
         return await SendAsync(
             HttpMethod.Get,
-            ApiPath($"organizations/{resolvedOrganizationId}/dashboard/recent-expenses"),
+            path,
             BitFinanceJsonContext.Default.RecentExpensesResponse,
             cancellationToken);
     }
 
-    public async Task<PagedResponse<BillResponse>> ListBillsAsync(
+    public async Task<ReportResponse> GetSpendingReportAsync(
+        Guid? organizationId = null,
+        int months = 6,
+        CancellationToken cancellationToken = default)
+    {
+        if (months is < 1 or > 24)
+        {
+            throw new McpException("months must be between 1 and 24.");
+        }
+
+        var resolvedOrganizationId = await ResolveOrganizationIdAsync(organizationId, cancellationToken);
+        var path = WithQuery(
+            ApiPath($"organizations/{resolvedOrganizationId}/reports"),
+            ("months", months.ToString()));
+
+        return await SendAsync(
+            HttpMethod.Get,
+            path,
+            BitFinanceJsonContext.Default.ReportResponse,
+            cancellationToken);
+    }
+
+    public async Task<BillPageResponse> ListBillsAsync(
         Guid? organizationId = null,
         int page = 1,
         int pageSize = 100,
@@ -83,6 +199,7 @@ public sealed class BitFinanceApiClient : IBitFinanceApiClient
         DateTimeOffset? to = null,
         string? status = null,
         string? description = null,
+        string? type = null,
         CancellationToken cancellationToken = default)
     {
         var resolvedOrganizationId = await ResolveOrganizationIdAsync(organizationId, cancellationToken);
@@ -93,9 +210,22 @@ public sealed class BitFinanceApiClient : IBitFinanceApiClient
             ("from", from?.UtcDateTime.ToString("O")),
             ("to", to?.UtcDateTime.ToString("O")),
             ("status", status),
-            ("description", description));
+            ("description", description),
+            ("type", type));
 
-        return await SendAsync(HttpMethod.Get, path, BitFinanceJsonContext.Default.PagedResponseBillResponse, cancellationToken);
+        return await SendAsync(HttpMethod.Get, path, BitFinanceJsonContext.Default.BillPageResponse, cancellationToken);
+    }
+
+    public async Task<List<BillSeriesResponse>> ListBillSeriesAsync(
+        Guid? organizationId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var resolvedOrganizationId = await ResolveOrganizationIdAsync(organizationId, cancellationToken);
+        return await SendAsync(
+            HttpMethod.Get,
+            ApiPath($"organizations/{resolvedOrganizationId}/bills/series"),
+            BitFinanceJsonContext.Default.ListBillSeriesResponse,
+            cancellationToken);
     }
 
     public async Task<BillResponse> GetBillAsync(Guid billId, Guid? organizationId = null, CancellationToken cancellationToken = default)

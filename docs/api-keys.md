@@ -29,11 +29,11 @@ The API tells keys and JWTs apart by the `bf_` prefix.
 
 Endpoints opt in with `[AllowApiKey]`. Every other endpoint answers `403` to a key, so new endpoints stay closed to agents until someone opts them in. Today the opted-in endpoints are:
 
-- bills, expenses, their documents, the dashboard and reports, under `/organizations/{organizationId}/...`;
+- bills, expenses, their documents, the dashboard, reports, and the organization budget (`GET`/`PUT /organizations/{organizationId}/budget`), under `/organizations/{organizationId}/...`;
 - `GET /organizations/{organizationId}`;
 - `GET /api-keys/current`.
 
-Keys cannot manage the account (`/identity/*`), other API keys, organization settings, members or invitations.
+Keys cannot manage the account (`/identity/*`), other API keys, organization profile/deletion, members or invitations. Updating the organization budget still requires both `ReadWrite` key access and an `Owner` or `Admin` role in the organization.
 
 `ApiKeyScopeFilter` enforces these rules and answers `403` with one of:
 
