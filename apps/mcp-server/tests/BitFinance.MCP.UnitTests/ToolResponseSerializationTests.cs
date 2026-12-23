@@ -71,4 +71,63 @@ public class ToolResponseSerializationTests
 
         Assert.Equal("2026-08-05", document.RootElement.GetProperty("dueDate").GetString());
     }
+
+    [Fact]
+    public void DashboardSummaryResponse_NullBudgetFields_AreStillSerialized()
+    {
+        var json = JsonSerializer.Serialize(new DashboardSummaryResponse(), McpJsonUtilities.DefaultOptions);
+
+        using var document = JsonDocument.Parse(json);
+        Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("monthlyBudget").ValueKind);
+        Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("remainingBudget").ValueKind);
+        Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("spentPercentage").ValueKind);
+    }
+
+    [Fact]
+    public void ReportResponse_CalendarDatesAndNullBudget_AreSerialized()
+    {
+        var report = new ReportResponse
+        {
+            From = new DateOnly(2026, 3, 1),
+            To = new DateOnly(2026, 8, 31),
+            MonthlyBudget = null
+        };
+
+        var json = JsonSerializer.Serialize(report, McpJsonUtilities.DefaultOptions);
+        using var document = JsonDocument.Parse(json);
+        Assert.Equal("2026-03-01", document.RootElement.GetProperty("from").GetString());
+        Assert.Equal("2026-08-31", document.RootElement.GetProperty("to").GetString());
+        Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("monthlyBudget").ValueKind);
+    }
+
+    [Fact]
+    public void BillSeriesResponse_DatesAndNullableFields_AreSerialized()
+    {
+        var series = new BillSeriesResponse
+        {
+            Id = Guid.NewGuid(),
+            Description = "Internet",
+            StartDate = new DateOnly(2026, 1, 10),
+            NextDueDate = new DateOnly(2026, 9, 10)
+        };
+
+        var json = JsonSerializer.Serialize(series, McpJsonUtilities.DefaultOptions);
+        using var document = JsonDocument.Parse(json);
+        Assert.Equal("2026-01-10", document.RootElement.GetProperty("startDate").GetString());
+        Assert.Equal("2026-09-10", document.RootElement.GetProperty("nextDueDate").GetString());
+        Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("totalOccurrences").ValueKind);
+        Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("stoppedAt").ValueKind);
+    }
+
+    [Fact]
+    public void BudgetStatusResponse_Unconfigured_SerializesNullBudget()
+    {
+        var json = JsonSerializer.Serialize(
+            new BudgetStatusResponse { Configured = false, Budget = null },
+            McpJsonUtilities.DefaultOptions);
+
+        using var document = JsonDocument.Parse(json);
+        Assert.False(document.RootElement.GetProperty("configured").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("budget").ValueKind);
+    }
 }

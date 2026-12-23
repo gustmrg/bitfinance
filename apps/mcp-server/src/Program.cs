@@ -41,7 +41,8 @@ builder.Services
     {
         filters.AddCallToolFilter(McpToolTelemetryFilter.Create());
     })
-    .WithToolsFromAssembly();
+    .WithToolsFromAssembly()
+    .WithPromptsFromAssembly();
 
 var app = builder.Build();
 

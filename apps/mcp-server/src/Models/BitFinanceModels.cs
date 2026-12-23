@@ -82,6 +82,97 @@ public sealed class ExpenseResponse
     public List<AttachmentResponse> Attachments { get; init; } = [];
 }
 
+public sealed class BillPageResponse : PagedResponse<BillResponse>
+{
+    public BillSummaryResponse Summary { get; init; } = new();
+}
+
+public sealed class BillSummaryResponse
+{
+    public decimal ToPay { get; init; }
+    public decimal Overdue { get; init; }
+    public decimal NextSevenDays { get; init; }
+    public decimal Paid { get; init; }
+}
+
+public sealed class BillSeriesResponse
+{
+    public Guid Id { get; init; }
+    public string Description { get; init; } = string.Empty;
+    public string Category { get; init; } = string.Empty;
+    public string Frequency { get; init; } = string.Empty;
+    public string Type { get; init; } = string.Empty;
+    public decimal AmountDue { get; init; }
+    [JsonConverter(typeof(CalendarDateJsonConverter))]
+    public DateOnly StartDate { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public int? TotalOccurrences { get; init; }
+    public int GeneratedOccurrences { get; init; }
+    public bool IsActive { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public DateTimeOffset? StoppedAt { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public Guid? NextBillId { get; init; }
+    [JsonConverter(typeof(CalendarDateJsonConverter))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public DateOnly? NextDueDate { get; init; }
+}
+
+public sealed class DashboardSummaryResponse
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public decimal? MonthlyBudget { get; init; }
+    public decimal SpentThisMonth { get; init; }
+    public decimal SpentOnBills { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public decimal? RemainingBudget { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public int? SpentPercentage { get; init; }
+    public decimal UpcomingBillsAmount { get; init; }
+    public int UpcomingBillsCount { get; init; }
+}
+
+public sealed class ReportResponse
+{
+    [JsonConverter(typeof(CalendarDateJsonConverter))]
+    public DateOnly From { get; init; }
+    [JsonConverter(typeof(CalendarDateJsonConverter))]
+    public DateOnly To { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public decimal? MonthlyBudget { get; init; }
+    public List<MonthlyReportItem> Months { get; init; } = [];
+    public List<CategoryReportItem> ExpenseCategories { get; init; } = [];
+    public List<CategoryReportItem> BillCategories { get; init; } = [];
+}
+
+public sealed record MonthlyReportItem(
+    int Year,
+    int Month,
+    decimal ExpensesTotal,
+    decimal BillsTotal,
+    decimal BillsPaidTotal);
+
+public sealed record CategoryReportItem(string Category, decimal Total, int Count);
+
+public sealed class BudgetResponse
+{
+    public Guid Id { get; init; }
+    public Guid OrganizationId { get; init; }
+    public decimal Amount { get; init; }
+    public DateTimeOffset CreatedAt { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public DateTimeOffset? UpdatedAt { get; init; }
+}
+
+public sealed class BudgetStatusResponse
+{
+    public bool Configured { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public BudgetResponse? Budget { get; init; }
+}
+
+public sealed record UpsertBudgetRequest(decimal Amount);
+
 public sealed class ExpensePageResponse : PagedResponse<ExpenseResponse>
 {
     public ExpenseSummaryResponse Summary { get; init; } = new();
@@ -235,6 +326,17 @@ public sealed record UpdateExpenseRequest(
 [JsonSerializable(typeof(List<ApiKeyOrganizationResponse>))]
 [JsonSerializable(typeof(OrganizationDetailsResponse))]
 [JsonSerializable(typeof(PagedResponse<BillResponse>))]
+[JsonSerializable(typeof(BillPageResponse))]
+[JsonSerializable(typeof(BillSummaryResponse))]
+[JsonSerializable(typeof(BillSeriesResponse))]
+[JsonSerializable(typeof(List<BillSeriesResponse>))]
+[JsonSerializable(typeof(DashboardSummaryResponse))]
+[JsonSerializable(typeof(ReportResponse))]
+[JsonSerializable(typeof(MonthlyReportItem))]
+[JsonSerializable(typeof(CategoryReportItem))]
+[JsonSerializable(typeof(BudgetResponse))]
+[JsonSerializable(typeof(BudgetStatusResponse))]
+[JsonSerializable(typeof(UpsertBudgetRequest))]
 [JsonSerializable(typeof(PagedResponse<ExpenseResponse>))]
 [JsonSerializable(typeof(ExpensePageResponse))]
 [JsonSerializable(typeof(BillResponse))]

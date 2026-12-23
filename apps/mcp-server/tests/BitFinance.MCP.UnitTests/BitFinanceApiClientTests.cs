@@ -191,6 +191,279 @@ public class BitFinanceApiClientTests
         Assert.Equal("Test User", expense.CreatedBy);
     }
 
+    [Fact]
+    public async Task GetDashboardSummary_UsesExpectedRouteAndQueryAndDeserializesResponse()
+    {
+        var organizationId = Guid.NewGuid();
+        var from = new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero);
+        var to = new DateTimeOffset(2026, 8, 31, 23, 59, 59, TimeSpan.Zero);
+        var handler = new RecordingHandler(_ => JsonResponse(
+            HttpStatusCode.OK,
+            """
+            {
+              "monthlyBudget": 5000,
+              "spentThisMonth": 3250.50,
+              "spentOnBills": 1800,
+              "remainingBudget": 1749.50,
+              "spentPercentage": 65,
+              "upcomingBillsAmount": 720,
+              "upcomingBillsCount": 3
+            }
+            """));
+        var client = CreateClient(handler);
+
+        var summary = await client.GetDashboardSummaryAsync(organizationId, from, to);
+
+        Assert.Equal(HttpMethod.Get, handler.Method);
+        Assert.Equal($"/api/v1/organizations/{organizationId}/dashboard/summary", handler.RequestUri?.AbsolutePath);
+        Assert.Contains("from=2026-08-01T00%3A00%3A00.0000000Z", handler.RequestUri?.Query);
+        Assert.Contains("to=2026-08-31T23%3A59%3A59.0000000Z", handler.RequestUri?.Query);
+        Assert.Equal(5000m, summary.MonthlyBudget);
+        Assert.Equal(3250.50m, summary.SpentThisMonth);
+        Assert.Equal(1800m, summary.SpentOnBills);
+        Assert.Equal(1749.50m, summary.RemainingBudget);
+        Assert.Equal(65, summary.SpentPercentage);
+        Assert.Equal(720m, summary.UpcomingBillsAmount);
+        Assert.Equal(3, summary.UpcomingBillsCount);
+    }
+
+    [Fact]
+    public async Task GetUpcomingBillsAndRecentExpenses_ForwardOptionalDateRange()
+    {
+        var organizationId = Guid.NewGuid();
+        var from = new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero);
+        var to = new DateTimeOffset(2026, 8, 31, 23, 59, 59, TimeSpan.Zero);
+        var handler = new RecordingHandler(_ => JsonResponse(HttpStatusCode.OK, """{"data":[]}"""));
+        var client = CreateClient(handler);
+
+        await client.GetUpcomingBillsAsync(organizationId, from, to);
+        Assert.Equal($"/api/v1/organizations/{organizationId}/dashboard/upcoming-bills", handler.RequestUri?.AbsolutePath);
+        Assert.Contains("from=2026-08-01T00%3A00%3A00.0000000Z", handler.RequestUri?.Query);
+        Assert.Contains("to=2026-08-31T23%3A59%3A59.0000000Z", handler.RequestUri?.Query);
+
+        await client.GetRecentExpensesAsync(organizationId, from, to);
+        Assert.Equal($"/api/v1/organizations/{organizationId}/dashboard/recent-expenses", handler.RequestUri?.AbsolutePath);
+        Assert.Contains("from=2026-08-01T00%3A00%3A00.0000000Z", handler.RequestUri?.Query);
+        Assert.Contains("to=2026-08-31T23%3A59%3A59.0000000Z", handler.RequestUri?.Query);
+    }
+
+    [Fact]
+    public async Task GetSpendingReport_UsesExpectedRouteAndDeserializesReport()
+    {
+        var organizationId = Guid.NewGuid();
+        var handler = new RecordingHandler(_ => JsonResponse(
+            HttpStatusCode.OK,
+            """
+            {
+              "from": "2026-03-01",
+              "to": "2026-08-31",
+              "monthlyBudget": 4500,
+              "months": [
+                { "year": 2026, "month": 8, "expensesTotal": 1200.50, "billsTotal": 2100, "billsPaidTotal": 1900 }
+              ],
+              "expenseCategories": [
+                { "category": "Food", "total": 800.50, "count": 12 }
+              ],
+              "billCategories": [
+                { "category": "Housing", "total": 1500, "count": 1 }
+              ]
+            }
+            """));
+        var client = CreateClient(handler);
+
+        var report = await client.GetSpendingReportAsync(organizationId, months: 6);
+
+        Assert.Equal(HttpMethod.Get, handler.Method);
+        Assert.Equal($"/api/v1/organizations/{organizationId}/reports", handler.RequestUri?.AbsolutePath);
+        Assert.Equal("?months=6", handler.RequestUri?.Query);
+        Assert.Equal(new DateOnly(2026, 3, 1), report.From);
+        Assert.Equal(new DateOnly(2026, 8, 31), report.To);
+        Assert.Equal(4500m, report.MonthlyBudget);
+        var month = Assert.Single(report.Months);
+        Assert.Equal(1200.50m, month.ExpensesTotal);
+        Assert.Equal(2100m, month.BillsTotal);
+        Assert.Equal(1900m, month.BillsPaidTotal);
+        Assert.Equal("Food", Assert.Single(report.ExpenseCategories).Category);
+        Assert.Equal("Housing", Assert.Single(report.BillCategories).Category);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(25)]
+    public async Task GetSpendingReport_InvalidMonths_DoesNotSendRequest(int months)
+    {
+        var handler = new RecordingHandler(_ => throw new InvalidOperationException("HTTP should not run."));
+        var client = CreateClient(handler);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            client.GetSpendingReportAsync(Guid.NewGuid(), months));
+
+        Assert.Null(handler.Method);
+    }
+
+    [Fact]
+    public async Task ListBills_ForwardsTypeFilterAndDeserializesSummary()
+    {
+        var organizationId = Guid.NewGuid();
+        var handler = new RecordingHandler(_ => JsonResponse(
+            HttpStatusCode.OK,
+            """
+            {
+              "data": [],
+              "page": 1,
+              "pageSize": 50,
+              "totalRecords": 0,
+              "totalPages": 0,
+              "summary": {
+                "toPay": 950.25,
+                "overdue": 150,
+                "nextSevenDays": 300,
+                "paid": 2400
+              }
+            }
+            """));
+        var client = CreateClient(handler);
+
+        var result = await client.ListBillsAsync(organizationId, page: 1, pageSize: 50, type: "Recurring");
+
+        Assert.Equal($"/api/v1/organizations/{organizationId}/bills", handler.RequestUri?.AbsolutePath);
+        Assert.Contains("type=Recurring", handler.RequestUri?.Query);
+        Assert.Equal(950.25m, result.Summary.ToPay);
+        Assert.Equal(150m, result.Summary.Overdue);
+        Assert.Equal(300m, result.Summary.NextSevenDays);
+        Assert.Equal(2400m, result.Summary.Paid);
+    }
+
+    [Fact]
+    public async Task ListBillSeries_UsesExpectedRouteAndDeserializesSeries()
+    {
+        var organizationId = Guid.NewGuid();
+        var seriesId = Guid.NewGuid();
+        var nextBillId = Guid.NewGuid();
+        var handler = new RecordingHandler(_ => JsonResponse(
+            HttpStatusCode.OK,
+            $$"""
+            [
+              {
+                "id": "{{seriesId}}",
+                "description": "Internet",
+                "category": "Utilities",
+                "frequency": "Monthly",
+                "type": "Recurring",
+                "amountDue": 129.90,
+                "startDate": "2026-01-10",
+                "totalOccurrences": null,
+                "generatedOccurrences": 8,
+                "isActive": true,
+                "stoppedAt": null,
+                "nextBillId": "{{nextBillId}}",
+                "nextDueDate": "2026-09-10"
+              }
+            ]
+            """));
+        var client = CreateClient(handler);
+
+        var series = await client.ListBillSeriesAsync(organizationId);
+
+        Assert.Equal(HttpMethod.Get, handler.Method);
+        Assert.Equal($"/api/v1/organizations/{organizationId}/bills/series", handler.RequestUri?.AbsolutePath);
+        var item = Assert.Single(series);
+        Assert.Equal(seriesId, item.Id);
+        Assert.Equal("Internet", item.Description);
+        Assert.Equal("Monthly", item.Frequency);
+        Assert.Equal("Recurring", item.Type);
+        Assert.Equal(129.90m, item.AmountDue);
+        Assert.Equal(new DateOnly(2026, 1, 10), item.StartDate);
+        Assert.Null(item.TotalOccurrences);
+        Assert.Equal(8, item.GeneratedOccurrences);
+        Assert.True(item.IsActive);
+        Assert.Equal(nextBillId, item.NextBillId);
+        Assert.Equal(new DateOnly(2026, 9, 10), item.NextDueDate);
+    }
+
+    [Fact]
+    public async Task GetBudget_Configured_ReturnsConfiguredStatusAndBudget()
+    {
+        var organizationId = Guid.NewGuid();
+        var budgetId = Guid.NewGuid();
+        var handler = new RecordingHandler(_ => JsonResponse(
+            HttpStatusCode.OK,
+            $$"""
+            {
+              "id": "{{budgetId}}",
+              "organizationId": "{{organizationId}}",
+              "amount": 6000,
+              "createdAt": "2026-07-01T12:00:00Z",
+              "updatedAt": "2026-08-01T15:30:00Z"
+            }
+            """));
+        var client = CreateClient(handler);
+
+        var status = await client.GetBudgetAsync(organizationId);
+
+        Assert.Equal(HttpMethod.Get, handler.Method);
+        Assert.Equal($"/api/v1/organizations/{organizationId}/budget", handler.RequestUri?.AbsolutePath);
+        Assert.True(status.Configured);
+        Assert.NotNull(status.Budget);
+        Assert.Equal(budgetId, status.Budget!.Id);
+        Assert.Equal(6000m, status.Budget.Amount);
+    }
+
+    [Fact]
+    public async Task GetBudget_NotFound_ReturnsUnconfiguredStatus()
+    {
+        var organizationId = Guid.NewGuid();
+        var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+        var client = CreateClient(handler);
+
+        var status = await client.GetBudgetAsync(organizationId);
+
+        Assert.Equal(HttpMethod.Get, handler.Method);
+        Assert.Equal($"/api/v1/organizations/{organizationId}/budget", handler.RequestUri?.AbsolutePath);
+        Assert.False(status.Configured);
+        Assert.Null(status.Budget);
+    }
+
+    [Fact]
+    public async Task UpsertBudget_PutsAmountAndDeserializesResponse()
+    {
+        var organizationId = Guid.NewGuid();
+        var budgetId = Guid.NewGuid();
+        var handler = new RecordingHandler(_ => JsonResponse(
+            HttpStatusCode.OK,
+            $$"""
+            {
+              "id": "{{budgetId}}",
+              "organizationId": "{{organizationId}}",
+              "amount": 7500.50,
+              "createdAt": "2026-07-01T12:00:00Z",
+              "updatedAt": "2026-08-15T10:00:00Z"
+            }
+            """));
+        var client = CreateClient(handler);
+
+        var budget = await client.UpsertBudgetAsync(7500.50m, organizationId);
+
+        Assert.Equal(HttpMethod.Put, handler.Method);
+        Assert.Equal($"/api/v1/organizations/{organizationId}/budget", handler.RequestUri?.AbsolutePath);
+        Assert.Contains("\"amount\":7500.50", handler.RequestBody);
+        Assert.Equal(budgetId, budget.Id);
+        Assert.Equal(7500.50m, budget.Amount);
+    }
+
+    [Fact]
+    public async Task UpsertBudget_NegativeAmount_DoesNotSendRequest()
+    {
+        var handler = new RecordingHandler(_ => throw new InvalidOperationException("HTTP should not run."));
+        var client = CreateClient(handler);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            client.UpsertBudgetAsync(-10m, Guid.NewGuid()));
+
+        Assert.Null(handler.Method);
+    }
+
     private static BitFinanceApiClient CreateClient(RecordingHandler handler)
     {
         var httpClient = new HttpClient(handler)

@@ -11,6 +11,7 @@ public sealed class BitFinanceTools
     private const string BillCategories = "Housing, Transportation, Food, Utilities, Clothing, Healthcare, Insurance, Personal, Debt, Savings, Education, Entertainment, Miscellaneous, Subscriptions, Taxes, Pets";
     private const string BillStatuses = "Created, Due, Paid, Overdue, Cancelled, Upcoming";
     private const string BillFrequencies = "Daily, Weekly, Monthly, Annually";
+    private const string BillTypes = "OneTime, Recurring, Installment";
     private const string ExpenseCategories = "Housing, Transportation, Food, Utilities, Clothing, Healthcare, Insurance, Personal, Debt, Savings, Education, Entertainment, Travel, Pets, Gifts, Miscellaneous, Subscriptions, Taxes";
     private const string ExpenseStatuses = "Pending, Paid, Cancelled";
     private const string PaymentMethods = "Cash, CreditCard, DebitCard, Pix, BankTransfer, Boleto, Other";
@@ -40,26 +41,70 @@ public sealed class BitFinanceTools
     }
 
     [McpServerTool]
-    [Description("Gets upcoming bills for the organization dashboard. When organizationId is omitted, uses the API key's organization if it has only one.")]
+    [Description("Gets the configured monthly budget for an organization. Returns configured=false and budget=null when no monthly budget has been set yet. When organizationId is omitted, uses the API key's organization if it has only one.")]
+    public Task<BudgetStatusResponse> bitfinance_get_budget(
+        [Description("Optional organization ID. Can be omitted when the API key has a single organization.")] Guid? organizationId = null,
+        CancellationToken cancellationToken = default)
+    {
+        return _apiClient.GetBudgetAsync(organizationId, cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description("Creates or updates the organization's monthly budget amount. Requires ReadWrite API key access and an Owner or Admin role in the organization. When organizationId is omitted, uses the API key's organization if it has only one.")]
+    public Task<BudgetResponse> bitfinance_upsert_budget(
+        [Description("Monthly budget amount. Must be greater than or equal to zero.")] decimal amount,
+        [Description("Optional organization ID. Can be omitted when the API key has a single organization.")] Guid? organizationId = null,
+        CancellationToken cancellationToken = default)
+    {
+        return _apiClient.UpsertBudgetAsync(amount, organizationId, cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description("Gets aggregate dashboard metrics for the organization: monthly budget, total spent (expenses + paid bills), paid bills total, remaining budget, budget percentage used, and upcoming bills count/total. Defaults to the current month in the organization's time zone when from and to are omitted. When organizationId is omitted, uses the API key's organization if it has only one.")]
+    public Task<DashboardSummaryResponse> bitfinance_get_dashboard_summary(
+        [Description("Optional organization ID. Can be omitted when the API key has a single organization.")] Guid? organizationId = null,
+        [Description("Optional start date/time filter as ISO 8601.")] DateTimeOffset? from = null,
+        [Description("Optional end date/time filter as ISO 8601.")] DateTimeOffset? to = null,
+        CancellationToken cancellationToken = default)
+    {
+        return _apiClient.GetDashboardSummaryAsync(organizationId, from, to, cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description("Gets upcoming bills for the organization dashboard. Defaults to the current month in the organization's time zone when from and to are omitted. When organizationId is omitted, uses the API key's organization if it has only one.")]
     public Task<UpcomingBillsResponse> bitfinance_get_upcoming_bills(
         [Description("Optional organization ID. Can be omitted when the API key has a single organization.")] Guid? organizationId = null,
+        [Description("Optional start date/time filter as ISO 8601.")] DateTimeOffset? from = null,
+        [Description("Optional end date/time filter as ISO 8601.")] DateTimeOffset? to = null,
         CancellationToken cancellationToken = default)
     {
-        return _apiClient.GetUpcomingBillsAsync(organizationId, cancellationToken);
+        return _apiClient.GetUpcomingBillsAsync(organizationId, from, to, cancellationToken);
     }
 
     [McpServerTool]
-    [Description("Gets recent expenses for the organization dashboard. When organizationId is omitted, uses the API key's organization if it has only one.")]
+    [Description("Gets recent expenses for the organization dashboard. Defaults to the current month in the organization's time zone when from and to are omitted. When organizationId is omitted, uses the API key's organization if it has only one.")]
     public Task<RecentExpensesResponse> bitfinance_get_recent_expenses(
         [Description("Optional organization ID. Can be omitted when the API key has a single organization.")] Guid? organizationId = null,
+        [Description("Optional start date/time filter as ISO 8601.")] DateTimeOffset? from = null,
+        [Description("Optional end date/time filter as ISO 8601.")] DateTimeOffset? to = null,
         CancellationToken cancellationToken = default)
     {
-        return _apiClient.GetRecentExpensesAsync(organizationId, cancellationToken);
+        return _apiClient.GetRecentExpensesAsync(organizationId, from, to, cancellationToken);
     }
 
     [McpServerTool]
-    [Description("Lists bills for an organization with optional paging, date, status, and description filtering. When organizationId is omitted, uses the API key's organization if it has only one.")]
-    public Task<PagedResponse<BillResponse>> bitfinance_list_bills(
+    [Description("Gets a multi-month spending report with monthly totals (expenses, bills due, bills paid), configured monthly budget, and category breakdowns for both expenses and bills over the last N months (including the current month). When organizationId is omitted, uses the API key's organization if it has only one.")]
+    public Task<ReportResponse> bitfinance_get_spending_report(
+        [Description("Optional organization ID. Can be omitted when the API key has a single organization.")] Guid? organizationId = null,
+        [Description("Number of months to include, from 1 to 24. Default is 6.")] int months = 6,
+        CancellationToken cancellationToken = default)
+    {
+        return _apiClient.GetSpendingReportAsync(organizationId, months, cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description("Lists bills for an organization with optional paging, date, status, description, and type filtering, plus summary totals across all matching bills (toPay, overdue, nextSevenDays, paid). Valid types: " + BillTypes + ". When organizationId is omitted, uses the API key's organization if it has only one.")]
+    public Task<BillPageResponse> bitfinance_list_bills(
         [Description("Optional organization ID. Can be omitted when the API key has a single organization.")] Guid? organizationId = null,
         [Description("Page number, starting at 1.")] int page = 1,
         [Description("Page size. Default is 100.")] int pageSize = 100,
@@ -67,9 +112,19 @@ public sealed class BitFinanceTools
         [Description("Optional end date/time filter as ISO 8601.")] DateTimeOffset? to = null,
         [Description("Optional comma-separated statuses to filter by (created, due, paid, overdue, cancelled, upcoming).")] string? status = null,
         [Description("Optional description search text (case-insensitive contains).")] string? description = null,
+        [Description("Optional bill type filter. Valid values: " + BillTypes + ".")] string? type = null,
         CancellationToken cancellationToken = default)
     {
-        return _apiClient.ListBillsAsync(organizationId, page, pageSize, from, to, status, description, cancellationToken);
+        return _apiClient.ListBillsAsync(organizationId, page, pageSize, from, to, status, description, type, cancellationToken);
+    }
+
+    [McpServerTool]
+    [Description("Lists recurring and installment bill series for an organization, including schedule, active status, generated occurrences, and the next open bill occurrence for each series. When organizationId is omitted, uses the API key's organization if it has only one.")]
+    public Task<List<BillSeriesResponse>> bitfinance_list_bill_series(
+        [Description("Optional organization ID. Can be omitted when the API key has a single organization.")] Guid? organizationId = null,
+        CancellationToken cancellationToken = default)
+    {
+        return _apiClient.ListBillSeriesAsync(organizationId, cancellationToken);
     }
 
     [McpServerTool]

@@ -181,6 +181,7 @@ public class OrganizationsController : ControllerBase
 
     [HttpGet("{organizationId:guid}/budget")]
     [OrganizationAuthorization]
+    [AllowApiKey]
     [EndpointSummary("Get organization budget")]
     [EndpointDescription("Returns the configured budget for a specific organization.")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -196,6 +197,7 @@ public class OrganizationsController : ControllerBase
 
     [HttpPut("{organizationId:guid}/budget")]
     [OrganizationAuthorization]
+    [AllowApiKey]
     [EndpointSummary("Upsert organization budget")]
     [EndpointDescription("Creates or updates the configured budget for a specific organization.")]
     [ProducesResponseType(StatusCodes.Status200OK)]
