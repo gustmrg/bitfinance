@@ -1,6 +1,7 @@
 using System.Reflection;
 using BitFinance.MCP.Prompts;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Xunit;
@@ -100,13 +101,13 @@ public sealed class BitFinancePromptsTests
     [InlineData("25")]
     [InlineData("-3")]
     [InlineData("invalid")]
-    public void PromptsWithMonthsParameter_InvalidValue_ThrowsArgumentOutOfRangeException(string invalidMonths)
+    public void PromptsWithMonthsParameter_InvalidValue_ThrowsInvalidParams(string invalidMonths)
     {
         var prompts = new BitFinancePrompts();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => prompts.bitfinance_monthly_review(months: invalidMonths));
-        Assert.Throws<ArgumentOutOfRangeException>(() => prompts.bitfinance_budget_forecast(months: invalidMonths));
-        Assert.Throws<ArgumentOutOfRangeException>(() => prompts.bitfinance_audit_recurring_costs(months: invalidMonths));
+        Assert.Throws<McpProtocolException>(() => prompts.bitfinance_monthly_review(months: invalidMonths));
+        Assert.Throws<McpProtocolException>(() => prompts.bitfinance_budget_forecast(months: invalidMonths));
+        Assert.Throws<McpProtocolException>(() => prompts.bitfinance_audit_recurring_costs(months: invalidMonths));
     }
 
     [Fact]

@@ -99,7 +99,7 @@ public sealed class BitFinanceApiClient : IBitFinanceApiClient
     {
         if (amount < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(amount), "Budget amount must be greater than or equal to zero.");
+            throw new McpException("Budget amount must be greater than or equal to zero.");
         }
 
         var resolvedOrganizationId = await ResolveOrganizationIdAsync(organizationId, cancellationToken);
@@ -176,7 +176,7 @@ public sealed class BitFinanceApiClient : IBitFinanceApiClient
     {
         if (months is < 1 or > 24)
         {
-            throw new ArgumentOutOfRangeException(nameof(months), "months must be between 1 and 24.");
+            throw new McpException("months must be between 1 and 24.");
         }
 
         var resolvedOrganizationId = await ResolveOrganizationIdAsync(organizationId, cancellationToken);

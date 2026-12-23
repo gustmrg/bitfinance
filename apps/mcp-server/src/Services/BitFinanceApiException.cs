@@ -23,7 +23,7 @@ public sealed class BitFinanceApiException : McpException
         var hint = statusCode switch
         {
             HttpStatusCode.Unauthorized => " The API key is invalid, revoked or expired.",
-            HttpStatusCode.Forbidden => " The API key may not reach this organization or endpoint, or may be read-only there. Call bitfinance_list_organizations to see its organizations and access levels.",
+            HttpStatusCode.Forbidden => " The API key may not reach this organization or endpoint, may be read-only there, or its owner may lack the required role. Call bitfinance_list_organizations to see its organizations and access levels.",
             _ => string.Empty,
         };
         return $"BitFinance API request failed: {method} {path} returned {(int)statusCode} {statusCode}.{hint}";

@@ -4,6 +4,7 @@ using System.Text;
 using BitFinance.MCP.Configuration;
 using BitFinance.MCP.Models;
 using BitFinance.MCP.Services;
+using ModelContextProtocol;
 using Xunit;
 
 namespace BitFinance.MCP.UnitTests;
@@ -296,7 +297,7 @@ public class BitFinanceApiClientTests
         var handler = new RecordingHandler(_ => throw new InvalidOperationException("HTTP should not run."));
         var client = CreateClient(handler);
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+        await Assert.ThrowsAsync<McpException>(() =>
             client.GetSpendingReportAsync(Guid.NewGuid(), months));
 
         Assert.Null(handler.Method);
@@ -458,7 +459,7 @@ public class BitFinanceApiClientTests
         var handler = new RecordingHandler(_ => throw new InvalidOperationException("HTTP should not run."));
         var client = CreateClient(handler);
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+        await Assert.ThrowsAsync<McpException>(() =>
             client.UpsertBudgetAsync(-10m, Guid.NewGuid()));
 
         Assert.Null(handler.Method);

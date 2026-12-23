@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -23,7 +24,7 @@ public sealed class BitFinancePrompts
             Steps:
             1. Call `bitfinance_get_dashboard_summary` for the current period to inspect total spent, paid bills, configured monthly budget, remaining budget, and upcoming bills totals.
             2. Call `bitfinance_get_spending_report` with `months: {windowMonths}` to compare this month against the last {windowMonths} months and inspect expense and bill category breakdowns.
-            3. Call `bitfinance_get_upcoming_bills` to check overdue and due-soon bills.
+            3. Call `bitfinance_get_upcoming_bills` to check the open bills due this month, and `bitfinance_list_bills` with `status: overdue` to include overdue bills from earlier months.
             4. Call `bitfinance_list_bill_series` to verify active recurring and installment commitments.
 
             Output structure:
@@ -114,12 +115,12 @@ public sealed class BitFinancePrompts
             2. Parse each transaction into:
                - `description` (clean, human-readable merchant/item name)
                - `amount` (positive decimal)
-               - `occurredAt` (ISO 8601 date/time)
+               - `occurredAt` (the transaction date at noon UTC, such as `2026-12-01T12:00:00Z`; a date without a time can land on the previous day)
                - `category` (one of: Housing, Transportation, Food, Utilities, Clothing, Healthcare, Insurance, Personal, Debt, Savings, Education, Entertainment, Travel, Pets, Gifts, Miscellaneous, Subscriptions, Taxes)
                - `paymentMethod` (one of: Cash, CreditCard, DebitCard, Pix, BankTransfer, Boleto, Other — infer when clear)
                - `status` (`Paid` unless explicitly pending)
                - `notes` (optional extra details, max 2000 chars)
-            3. Before creating anything, call `bitfinance_list_expenses` for the statement's date range (`from` to `to`) to check for existing records and flag potential duplicates (matching date, amount, and similar description).
+            3. Before creating anything, call `bitfinance_list_expenses` from the statement's first day at 00:00:00 to its last day at 23:59:59, both with the user's UTC offset (such as `2026-12-31T23:59:59-03:00`), and paginate if `totalPages > 1`, to check for existing records and flag potential duplicates (matching date, amount, and similar description).
             4. Present a clear preview table of all proposed items, grouped or summarized with item count, total amount, flagged duplicates (excluded by default), and any uncertain categories.
             5. Wait for explicit user confirmation before writing. Once confirmed, create the approved expenses in atomic batches of at most 100 items using `bitfinance_create_expenses`.
             """;
@@ -148,7 +149,7 @@ public sealed class BitFinancePrompts
 
         if (!int.TryParse(months.Trim(), out var parsed) || parsed is < 1 or > 24)
         {
-            throw new ArgumentOutOfRangeException(nameof(months), "months must be an integer between 1 and 24.");
+            throw new McpProtocolException("months must be an integer between 1 and 24.", McpErrorCode.InvalidParams);
         }
 
         return parsed;
