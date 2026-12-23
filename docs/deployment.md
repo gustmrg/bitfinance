@@ -83,7 +83,7 @@ All publish workflows build from the release tag (`<app>/v<version>`), first che
    - record the version as `IMAGE_TAG` in the server's `.env`;
    - when the `observability` compose profile is enabled, update and start the `bitfinance-alloy` collector. A collector failure is reported as a warning and does not fail the deploy. See [observability.md](observability.md).
 
-The deploy prints the service status and recent logs, including when it fails.
+The deploy prints the service status. Container logs are intentionally omitted from GitHub Actions output because this repository is public; inspect logs directly on the server or in Grafana Cloud. The output of the last database migration is in `DEPLOY_PATH/migration.log`.
 
 ### MCP server
 
@@ -109,8 +109,8 @@ The MCP server reaches the API at `http://bitfinance-api:8080` over the backend'
 
 ### Frontend
 
-1. Builds the app with `.env.production.example`, writes `dist/version.json` (version, commit, tag, build time), and keeps the archive as a workflow artifact for 90 days.
-2. Copies the archive to the server and extracts it to `/var/www/bitfinance/releases/<version>`.
+1. In an isolated `build` job (without production secrets), builds the app with `.env.production.example`, writes `dist/version.json` (version, commit, tag, build time), and uploads the archive as a workflow artifact kept for 90 days.
+2. In the `deploy` job (`production` environment), downloads the artifact, copies it to the server over Tailscale/SSH, and extracts it to `/var/www/bitfinance/releases/<version>`.
 3. Switches the `/var/www/bitfinance/current` symlink to that release atomically (`mv -T`). The web server serves `current`.
 
 Release directories are immutable. Deploying a version that already exists on the server reuses its files and only switches `current`.
@@ -129,15 +129,17 @@ Things to know:
 
 GitHub secrets used by the publish workflows:
 
-| Secret | Used by | Purpose |
-|---|---|---|
-| `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | Backend, MCP server | Push images to Docker Hub |
-| `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` | All | Join the Tailscale network as `tag:ci` |
-| `TAILSCALE_HOST` | All | Server address on Tailscale; preferred over `SSH_HOST` |
-| `SSH_HOST` | All | Fallback server address |
-| `SSH_USERNAME`, `SSH_KEY` | All | SSH login |
-| `SSH_PORT` | All | Optional, defaults to `22` |
-| `DEPLOY_PATH` | Backend, MCP server | Required. Directory with the backend's compose files and `.env` on the server; the MCP server uses its `mcp-server` subdirectory |
+| Secret | Scope | Used by | Purpose |
+|---|---|---|---|
+| `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | Repository | Backend, MCP server | Push images to Docker Hub |
+| `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` | `production` environment | All | Join the Tailscale network as `tag:ci` |
+| `TAILSCALE_HOST` | `production` environment | All | Required. Server address on Tailscale |
+| `SSH_USERNAME`, `SSH_KEY` | `production` environment | All | SSH login |
+| `SSH_KNOWN_HOSTS` | `production` environment | All | Recommended. Pinned `ssh-keyscan` host key entry (falls back to `ssh-keyscan` over Tailscale with a warning if unset) |
+| `SSH_PORT` | `production` environment | All | Optional, defaults to `22` |
+| `DEPLOY_PATH` | `production` environment | Backend, MCP server | Required. Directory with the backend's compose files and `.env` on the server; the MCP server uses its `mcp-server` subdirectory |
+
+Keep the deploy secrets only in the `production` environment, and limit that environment to the `main` branch. A repository secret with the same name also works, but every workflow can read it, which defeats the isolation.
 
 Server-side requirements:
 

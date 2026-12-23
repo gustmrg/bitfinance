@@ -22,18 +22,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: production
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     defaults:
       run:
         working-directory: apps/frontend
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: frontend/v${{ inputs.version }}
+          persist-credentials: false
 
       - name: Set release version
         id: version
@@ -50,12 +53,12 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 11.0.9
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "26"
           cache: pnpm
@@ -94,7 +97,7 @@ jobs:
       - name: Write version file
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
-          RELEASE_REF: frontend/v${{ inputs.version }}
+          RELEASE_REF: frontend/v${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
           export RELEASE_SHA="$(git rev-parse HEAD)"
@@ -117,15 +120,27 @@ jobs:
         run: tar -czf "$PWD/bitfinance-frontend-$RELEASE_VERSION.tar.gz" -C dist .
 
       - name: Retain rollback artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: bitfinance-frontend-${{ steps.version.outputs.version }}
           path: apps/frontend/bitfinance-frontend-${{ steps.version.outputs.version }}.tar.gz
           retention-days: 90
           if-no-files-found: error
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Download release archive
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: bitfinance-frontend-${{ needs.build.outputs.version }}
+          path: ${{ runner.temp }}/release
+
       - name: Connect to Tailscale
-        uses: tailscale/github-action@v4
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
@@ -133,22 +148,37 @@ jobs:
 
       - name: Deploy immutable release
         env:
-          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_VERSION: ${{ needs.build.outputs.version }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_KEY }}
-          SSH_HOST_IP: ${{ secrets.SSH_HOST }}
           TAILSCALE_HOST: ${{ secrets.TAILSCALE_HOST }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
           SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
           SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
         run: |
           set -euo pipefail
 
-          TARGET_HOST="${TAILSCALE_HOST:-$SSH_HOST_IP}"
+          if [ -z "$TAILSCALE_HOST" ]; then
+            echo "::error::The TAILSCALE_HOST secret is not set."
+            exit 1
+          fi
+
           ARCHIVE_NAME="bitfinance-frontend-$RELEASE_VERSION.tar.gz"
+          LOCAL_ARCHIVE="$RUNNER_TEMP/release/$ARCHIVE_NAME"
           REMOTE_ARCHIVE="/tmp/$ARCHIVE_NAME-$GITHUB_RUN_ID"
+
+          if [ ! -f "$LOCAL_ARCHIVE" ]; then
+            echo "::error::Release archive not found: $ARCHIVE_NAME"
+            exit 1
+          fi
 
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          ssh-keyscan -p "$SSH_PORT" -H "$TARGET_HOST" > ~/.ssh/known_hosts
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::SSH_KNOWN_HOSTS secret is not set; falling back to ssh-keyscan over Tailscale."
+            ssh-keyscan -p "$SSH_PORT" -H "$TAILSCALE_HOST" > ~/.ssh/known_hosts
+          fi
           chmod 600 ~/.ssh/known_hosts
 
           KEY_FILE="$(mktemp)"
@@ -161,15 +191,18 @@ jobs:
             -o BatchMode=yes \
             -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes \
-            "$ARCHIVE_NAME" "$SSH_USERNAME@$TARGET_HOST:$REMOTE_ARCHIVE"
+            "$LOCAL_ARCHIVE" "$SSH_USERNAME@$TAILSCALE_HOST:$REMOTE_ARCHIVE"
+
+          printf -v REMOTE_RELEASE_VERSION '%q' "$RELEASE_VERSION"
+          printf -v REMOTE_ARCHIVE_ARG '%q' "$REMOTE_ARCHIVE"
 
           ssh -i "$KEY_FILE" \
             -p "$SSH_PORT" \
             -o BatchMode=yes \
             -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes \
-            "$SSH_USERNAME@$TARGET_HOST" \
-            "RELEASE_VERSION='$RELEASE_VERSION' REMOTE_ARCHIVE='$REMOTE_ARCHIVE' bash -s" <<'REMOTE'
+            "$SSH_USERNAME@$TAILSCALE_HOST" \
+            "RELEASE_VERSION=$REMOTE_RELEASE_VERSION REMOTE_ARCHIVE=$REMOTE_ARCHIVE_ARG bash -s" <<'REMOTE'
           set -euo pipefail
 
           DEPLOY_ROOT=/var/www/bitfinance
