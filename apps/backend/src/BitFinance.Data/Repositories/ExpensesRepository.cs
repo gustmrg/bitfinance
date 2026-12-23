@@ -24,7 +24,7 @@ public class ExpensesRepository : IExpensesRepository
             .ToListAsync();
     }
     
-    public async Task<(List<Expense> Items, int TotalCount, decimal TotalAmount)> GetAllByOrganizationAsync(
+    public async Task<(List<Expense> Items, int TotalCount, int SummaryCount, decimal TotalAmount)> GetAllByOrganizationAsync(
         Guid organizationId,
         int page,
         int pageSize,
@@ -64,12 +64,17 @@ public class ExpensesRepository : IExpensesRepository
             query = query.Where(e => e.PaymentMethod == paymentMethod);
         }
 
+        // Cancelled expenses stay out of the summary unless the caller filtered for exactly those.
+        var includeCancelled = status == ExpenseStatus.Cancelled;
         var summary = await query
             .GroupBy(_ => 1)
             .Select(group => new
             {
                 TotalCount = group.Count(),
-                TotalAmount = group.Sum(expense => expense.Amount)
+                SummaryCount = group.Count(expense =>
+                    includeCancelled || expense.Status != ExpenseStatus.Cancelled),
+                TotalAmount = group.Sum(expense =>
+                    includeCancelled || expense.Status != ExpenseStatus.Cancelled ? expense.Amount : 0)
             })
             .FirstOrDefaultAsync();
 
@@ -81,7 +86,7 @@ public class ExpensesRepository : IExpensesRepository
             .Take(pageSize)
             .ToListAsync();
 
-        return (items, summary?.TotalCount ?? 0, summary?.TotalAmount ?? 0);
+        return (items, summary?.TotalCount ?? 0, summary?.SummaryCount ?? 0, summary?.TotalAmount ?? 0);
     }
 
     public async Task<List<Expense>> GetRecentExpenses(Guid organizationId, DateTime? startDate = null, DateTime? endDate = null)

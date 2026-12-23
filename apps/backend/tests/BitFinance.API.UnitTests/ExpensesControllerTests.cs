@@ -66,7 +66,7 @@ public class ExpensesControllerTests
                 ExpenseStatus.Paid,
                 "lunch",
                 PaymentMethod.Pix))
-            .ReturnsAsync(([expense], 25, 750));
+            .ReturnsAsync(([expense], 25, 25, 750));
 
         var result = await _controller.GetExpenses(
             OrganizationId,
