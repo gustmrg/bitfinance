@@ -83,7 +83,7 @@ All publish workflows build from the release tag (`<app>/v<version>`), first che
    - record the version as `IMAGE_TAG` in the server's `.env`;
    - when the `observability` compose profile is enabled, update and start the `bitfinance-alloy` collector. A collector failure is reported as a warning and does not fail the deploy. See [observability.md](observability.md).
 
-The deploy prints the service status. Container logs are intentionally omitted from GitHub Actions output because this repository is public; inspect logs directly on the server or in Grafana Cloud.
+The deploy prints the service status. Container logs are intentionally omitted from GitHub Actions output because this repository is public; inspect logs directly on the server or in Grafana Cloud. The output of the last database migration is in `DEPLOY_PATH/migration.log`.
 
 ### MCP server
 
@@ -138,6 +138,8 @@ GitHub secrets used by the publish workflows:
 | `SSH_KNOWN_HOSTS` | `production` environment | All | Recommended. Pinned `ssh-keyscan` host key entry (falls back to `ssh-keyscan` over Tailscale with a warning if unset) |
 | `SSH_PORT` | `production` environment | All | Optional, defaults to `22` |
 | `DEPLOY_PATH` | `production` environment | Backend, MCP server | Required. Directory with the backend's compose files and `.env` on the server; the MCP server uses its `mcp-server` subdirectory |
+
+Keep the deploy secrets only in the `production` environment, and limit that environment to the `main` branch. A repository secret with the same name also works, but every workflow can read it, which defeats the isolation.
 
 Server-side requirements:
 
