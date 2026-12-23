@@ -6,7 +6,7 @@ namespace BitFinance.Data.Repositories.Interfaces;
 public interface IExpensesRepository
 {
     Task<List<Expense>> GetAllAsync(Guid organizationId);
-    Task<(List<Expense> Items, int TotalCount, decimal TotalAmount)> GetAllByOrganizationAsync(
+    Task<(List<Expense> Items, int TotalCount, int SummaryCount, decimal TotalAmount)> GetAllByOrganizationAsync(
         Guid organizationId,
         int page,
         int pageSize,

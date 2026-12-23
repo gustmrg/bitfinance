@@ -63,7 +63,7 @@ public class ExpensesController : ControllerBase
         if (!TryParseOptionalEnum(paymentMethod, out PaymentMethod? parsedPaymentMethod))
             return BadRequest("Invalid payment method.");
 
-        var (expenses, totalRecords, totalAmount) =
+        var (expenses, totalRecords, summaryCount, totalAmount) =
             await _expensesRepository.GetAllByOrganizationAsync(
                 organizationId,
                 page,
@@ -95,7 +95,7 @@ public class ExpensesController : ControllerBase
             }).ToList()
         }).ToList();
 
-        var averageAmount = totalRecords == 0 ? 0 : totalAmount / totalRecords;
+        var averageAmount = summaryCount == 0 ? 0 : totalAmount / summaryCount;
         return Ok(new ExpensePageResponse(
             expensesDto,
             page,
