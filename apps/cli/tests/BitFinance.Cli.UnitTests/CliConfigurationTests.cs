@@ -11,14 +11,14 @@ public sealed class CliConfigurationTests
         var environment = new DictionaryEnvironment(new Dictionary<string, string?>
         {
             [CliConfiguration.ApiBaseUrlVariable] = "https://api.example.com/",
-            [CliConfiguration.AccessTokenVariable] = "test-token",
+            [CliConfiguration.ApiKeyVariable] = "test-token",
             [CliConfiguration.ApiVersionVariable] = "2"
         });
 
         var configuration = CliConfiguration.Load(environment);
 
         Assert.Equal(new Uri("https://api.example.com/"), configuration.ApiBaseUrl);
-        Assert.Equal("test-token", configuration.AccessToken);
+        Assert.Equal("test-token", configuration.ApiKey);
         Assert.Equal("2", configuration.ApiVersion);
     }
 
@@ -34,13 +34,13 @@ public sealed class CliConfigurationTests
 
     [Theory]
     [InlineData(CliConfiguration.ApiBaseUrlVariable)]
-    [InlineData(CliConfiguration.AccessTokenVariable)]
+    [InlineData(CliConfiguration.ApiKeyVariable)]
     public void Load_MissingRequiredValue_ThrowsStructuredConfigurationException(string missingVariable)
     {
         var values = new Dictionary<string, string?>
         {
             [CliConfiguration.ApiBaseUrlVariable] = "https://api.example.com",
-            [CliConfiguration.AccessTokenVariable] = "test-token"
+            [CliConfiguration.ApiKeyVariable] = "test-token"
         };
         values.Remove(missingVariable);
 
@@ -88,7 +88,7 @@ public sealed class CliConfigurationTests
         var values = new Dictionary<string, string?>
         {
             [CliConfiguration.ApiBaseUrlVariable] = "https://api.example.com",
-            [CliConfiguration.AccessTokenVariable] = "test-token"
+            [CliConfiguration.ApiKeyVariable] = "test-token"
         };
 
         if (overrides is not null)

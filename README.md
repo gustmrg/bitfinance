@@ -42,11 +42,11 @@ Run the MCP server directly after setting the required environment variables:
 dotnet run --project apps/mcp-server/src/BitFinance.MCP.csproj
 ```
 
-Run the CLI after configuring an API URL and access token:
+Run the CLI after configuring an API URL and a personal API key:
 
 ```bash
 export BITFINANCE_API_BASE_URL="https://<bitfinance-api-host>"
-export BITFINANCE_ACCESS_TOKEN="<access-token>"
+export BITFINANCE_API_KEY="bf_<your-api-key>"
 
 dotnet run --project apps/cli/src/BitFinance.Cli.csproj -- organizations list
 ```

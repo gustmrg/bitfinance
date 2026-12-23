@@ -2,7 +2,9 @@ using System.Text.Json.Serialization;
 
 namespace BitFinance.Cli.Models;
 
-public sealed record OrganizationSummaryResponse(Guid Id, string Name, string PlanTier);
+public sealed record CurrentApiKeyResponse(List<OrganizationSummaryResponse> Organizations);
+
+public sealed record OrganizationSummaryResponse(Guid OrganizationId, string Name, string Access, string Currency);
 
 public sealed class OrganizationDetailsResponse
 {
@@ -11,6 +13,7 @@ public sealed class OrganizationDetailsResponse
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset? UpdatedAt { get; init; }
     public string PlanTier { get; init; } = string.Empty;
+    public string Currency { get; init; } = string.Empty;
     public DateTimeOffset PlanExpiresAt { get; init; }
     public List<OrganizationMemberResponse> Members { get; init; } = [];
 }
@@ -46,7 +49,8 @@ public sealed class BillResponse
     public decimal? AmountPaid { get; init; }
     public DateTimeOffset? CreatedAt { get; init; }
     public DateTimeOffset? CreatedDate { get; init; }
-    public DateTimeOffset? DueDate { get; init; }
+    [JsonConverter(typeof(CalendarDateJsonConverter))]
+    public DateOnly? DueDate { get; init; }
     public DateTimeOffset? PaymentDate { get; init; }
     public DateTimeOffset? PaidDate { get; init; }
     public Guid? BillSeriesId { get; init; }
@@ -99,7 +103,8 @@ public sealed class DashboardBillResponse
     public string Category { get; init; } = string.Empty;
     public string Status { get; init; } = string.Empty;
     public decimal AmountDue { get; init; }
-    public DateTimeOffset DueDate { get; init; }
+    [JsonConverter(typeof(CalendarDateJsonConverter))]
+    public DateOnly DueDate { get; init; }
 }
 
 public sealed class DashboardExpenseResponse
@@ -124,7 +129,7 @@ public sealed record CreateBillRequest(
     string Description,
     string Category,
     string Status,
-    DateTimeOffset DueDate,
+    [property: JsonConverter(typeof(CalendarDateJsonConverter))] DateOnly DueDate,
     DateTimeOffset? PaymentDate,
     decimal AmountDue,
     decimal? AmountPaid,
@@ -136,7 +141,7 @@ public sealed record UpdateBillRequest(
     string Description,
     string Category,
     string Status,
-    DateTimeOffset DueDate,
+    [property: JsonConverter(typeof(CalendarDateJsonConverter))] DateOnly DueDate,
     DateTimeOffset? PaymentDate,
     decimal AmountDue,
     decimal? AmountPaid,
@@ -151,7 +156,8 @@ public sealed class UpdateBillResponse
     public string Status { get; init; } = string.Empty;
     public decimal AmountDue { get; init; }
     public decimal? AmountPaid { get; init; }
-    public DateTimeOffset DueDate { get; init; }
+    [JsonConverter(typeof(CalendarDateJsonConverter))]
+    public DateOnly DueDate { get; init; }
     public DateTimeOffset? PaidDate { get; init; }
     public Guid? BillSeriesId { get; init; }
     public int? OccurrenceNumber { get; init; }
@@ -166,7 +172,6 @@ public sealed record CreateExpenseRequest(
     decimal Amount,
     string Status,
     DateTimeOffset? OccurredAt,
-    string CreatedBy,
     string? Notes = null,
     string? PaymentMethod = null);
 
@@ -193,8 +198,6 @@ public sealed record DocumentDownloadUrlResponse(
     string FileName,
     string ContentType,
     DateTimeOffset ExpiresAt);
-
-public sealed record CurrentUserResponse(string Id);
 
 public sealed record DeleteBillResponse(bool Deleted, Guid BillId);
 

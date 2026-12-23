@@ -8,8 +8,8 @@ internal static class ReadCommandTables
 {
     public static TableData Organizations(IEnumerable<OrganizationSummaryResponse> organizations) =>
         Table(
-            ["Id", "Name", "Plan"],
-            organizations.Select(item => Row(item.Id, item.Name, item.PlanTier)));
+            ["Id", "Name", "Access", "Currency"],
+            organizations.Select(item => Row(item.OrganizationId, item.Name, item.Access, item.Currency)));
 
     public static TableData Organization(OrganizationDetailsResponse organization) =>
         Table(
@@ -17,6 +17,7 @@ internal static class ReadCommandTables
             [
                 Row("Id", organization.Id),
                 Row("Name", organization.Name),
+                Row("Currency", organization.Currency),
                 Row("Plan", organization.PlanTier),
                 Row("Plan expires", organization.PlanExpiresAt),
                 Row("Members", organization.Members.Count)
@@ -82,6 +83,7 @@ internal static class ReadCommandTables
         {
             null => string.Empty,
             DateTimeOffset date => date.ToString("O", CultureInfo.InvariantCulture),
+            DateOnly date => date.ToString("O", CultureInfo.InvariantCulture),
             decimal number => number.ToString("0.00", CultureInfo.InvariantCulture),
             IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
             _ => value.ToString() ?? string.Empty

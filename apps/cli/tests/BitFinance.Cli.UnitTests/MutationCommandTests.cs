@@ -42,7 +42,7 @@ public sealed class MutationCommandTests
                 "--description", "Rent",
                 "--category", "housing",
                 "--status", "upcoming",
-                "--due-date", "2026-09-10T00:00:00-03:00",
+                "--due-date", "2026-09-10",
                 "--amount-due", "1500.25",
                 "--frequency", "monthly",
                 "--installments", "10",
@@ -56,7 +56,7 @@ public sealed class MutationCommandTests
         Assert.Equal(1500.25m, client.CreatedBill.Request.AmountDue);
         Assert.Equal(BillFrequency.Monthly, client.CreatedBill.Request.Frequency);
         Assert.Equal(10, client.CreatedBill.Request.Installments);
-        Assert.Equal(TimeSpan.FromHours(-3), client.CreatedBill.Request.DueDate.Offset);
+        Assert.Equal(new DateOnly(2026, 9, 10), client.CreatedBill.Request.DueDate);
     }
 
     [Theory]
@@ -72,7 +72,7 @@ public sealed class MutationCommandTests
             "--description", "Rent",
             "--category", "Housing",
             "--status", "Upcoming",
-            "--due-date", "2026-09-10T00:00:00Z",
+            "--due-date", "2026-09-10",
             "--amount-due", "1500"
         };
         arguments.AddRange([option, value]);
@@ -84,10 +84,10 @@ public sealed class MutationCommandTests
     }
 
     [Fact]
-    public async Task CreateExpense_ResolvesCurrentTokenOwnerWhenCreatedByIsOmitted()
+    public async Task CreateExpense_SendsRequestToSelectedOrganization()
     {
         var organizationId = Guid.NewGuid();
-        var client = new MutationApiClient { CurrentUserId = "user-from-token" };
+        var client = new MutationApiClient();
 
         var result = await RunAsync(
             [
@@ -102,31 +102,8 @@ public sealed class MutationCommandTests
             new FakeFactory(client));
 
         Assert.Equal(ExitCodes.Success, result.ExitCode);
-        Assert.Equal(1, client.CurrentUserCalls);
-        Assert.Equal("user-from-token", client.CreatedExpense?.Request.CreatedBy);
+        Assert.Equal(organizationId, client.CreatedExpense?.OrganizationId);
         Assert.Equal("Pix", client.CreatedExpense?.Request.PaymentMethod);
-    }
-
-    [Fact]
-    public async Task CreateExpense_ExplicitCreatedBySkipsCurrentUserRequest()
-    {
-        var client = new MutationApiClient();
-
-        var result = await RunAsync(
-            [
-                "expenses", "create",
-                "--organization-id", Guid.NewGuid().ToString(),
-                "--description", "Lunch",
-                "--category", "Food",
-                "--amount", "42.50",
-                "--status", "Paid",
-                "--created-by", "explicit-user"
-            ],
-            new FakeFactory(client));
-
-        Assert.Equal(ExitCodes.Success, result.ExitCode);
-        Assert.Equal(0, client.CurrentUserCalls);
-        Assert.Equal("explicit-user", client.CreatedExpense?.Request.CreatedBy);
     }
 
     [Fact]
@@ -242,7 +219,7 @@ public sealed class MutationCommandTests
         var environment = new DictionaryEnvironment(new Dictionary<string, string?>
         {
             [CliConfiguration.ApiBaseUrlVariable] = "https://api.example.com",
-            [CliConfiguration.AccessTokenVariable] = "test-token"
+            [CliConfiguration.ApiKeyVariable] = "test-token"
         });
         var application = new CliApplication(environment, standardOutput, standardError, factory);
 
@@ -265,20 +242,12 @@ public sealed class MutationCommandTests
 
     private sealed class MutationApiClient : BitFinanceApiClientStub
     {
-        public string CurrentUserId { get; init; } = "test-user";
-        public int CurrentUserCalls { get; private set; }
         public BillCall? CreatedBill { get; private set; }
         public ExpenseCall? CreatedExpense { get; private set; }
         public UpdateExpenseCall? UpdatedExpense { get; private set; }
         public UploadCall? UploadedBillDocument { get; private set; }
         public UploadCall? UploadedExpenseDocument { get; private set; }
         public Guid? DeletedBillId { get; private set; }
-
-        public override Task<CurrentUserResponse> GetCurrentUserAsync(CancellationToken cancellationToken = default)
-        {
-            CurrentUserCalls++;
-            return Task.FromResult(new CurrentUserResponse(CurrentUserId));
-        }
 
         public override Task<BillResponse> CreateBillAsync(
             Guid organizationId,

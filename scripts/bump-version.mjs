@@ -4,7 +4,7 @@
 //   node scripts/bump-version.mjs <app>                 prints the current version
 //   node scripts/bump-version.mjs <app> <bump|version>  writes the new version and prints it
 //
-// <app> is backend, frontend or mcp-server. <bump> is patch, minor or major;
+// <app> is backend, frontend, mcp-server or cli. <bump> is patch, minor or major;
 // an exact version such as 1.2.3 or 1.3.0-beta.1 is also accepted.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -18,6 +18,7 @@ const csprojVersion = /<Version>([^<]+)<\/Version>/;
 const apps = {
   backend: csproj("apps/backend/src/BitFinance.API/BitFinance.API.csproj"),
   "mcp-server": csproj("apps/mcp-server/src/BitFinance.MCP.csproj"),
+  cli: csproj("apps/cli/src/BitFinance.Cli.csproj"),
   frontend: packageJson("apps/frontend/package.json"),
 };
 

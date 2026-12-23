@@ -11,6 +11,7 @@ on:
           - backend
           - frontend
           - mcp-server
+          - cli
       version:
         description: Version to release (patch, minor, major, or an exact version such as 1.2.3)
         required: true
@@ -108,6 +109,7 @@ jobs:
             backend) NAME="BitFinance Backend" ;;
             frontend) NAME="BitFinance Frontend" ;;
             mcp-server) NAME="BitFinance MCP Server" ;;
+            cli) NAME="BitFinance CLI" ;;
           esac
 
           # Notes cover only this app's commits since its previous tag.
@@ -150,3 +152,12 @@ jobs:
     with:
       version: ${{ needs.prepare.outputs.version }}
     secrets: inherit
+
+  publish-cli:
+    needs: [prepare, release]
+    if: inputs.app == 'cli'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/cli-publish.yml
+    with:
+      version: ${{ needs.prepare.outputs.version }}

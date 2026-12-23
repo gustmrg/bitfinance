@@ -3,10 +3,10 @@ using System.Globalization;
 
 namespace BitFinance.Cli.Configuration;
 
-public sealed record CliConfiguration(Uri ApiBaseUrl, string AccessToken, string ApiVersion)
+public sealed record CliConfiguration(Uri ApiBaseUrl, string ApiKey, string ApiVersion)
 {
     public const string ApiBaseUrlVariable = "BITFINANCE_API_BASE_URL";
-    public const string AccessTokenVariable = "BITFINANCE_ACCESS_TOKEN";
+    public const string ApiKeyVariable = "BITFINANCE_API_KEY";
     public const string ApiVersionVariable = "BITFINANCE_API_VERSION";
 
     public static CliConfiguration Load(IEnvironmentVariables environment)
@@ -14,7 +14,7 @@ public sealed record CliConfiguration(Uri ApiBaseUrl, string AccessToken, string
         ArgumentNullException.ThrowIfNull(environment);
 
         var apiBaseUrlValue = GetRequired(environment, ApiBaseUrlVariable);
-        var accessToken = GetRequired(environment, AccessTokenVariable);
+        var apiKey = GetRequired(environment, ApiKeyVariable);
         var apiVersionValue = environment.Get(ApiVersionVariable);
 
         if (!Uri.TryCreate(apiBaseUrlValue, UriKind.Absolute, out var apiBaseUrl)
@@ -30,7 +30,7 @@ public sealed record CliConfiguration(Uri ApiBaseUrl, string AccessToken, string
             throw CliException.Configuration($"{ApiVersionVariable} must be a positive integer when provided.");
         }
 
-        return new CliConfiguration(apiBaseUrl, accessToken, apiVersion);
+        return new CliConfiguration(apiBaseUrl, apiKey, apiVersion);
     }
 
     private static string GetRequired(IEnvironmentVariables environment, string name)

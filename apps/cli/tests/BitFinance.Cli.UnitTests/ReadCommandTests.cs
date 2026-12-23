@@ -40,14 +40,14 @@ public sealed class ReadCommandTests
         var organizationId = Guid.NewGuid();
         var client = new FakeApiClient
         {
-            Organizations = [new OrganizationSummaryResponse(organizationId, "Household", "Basic")]
+            Organizations = [new OrganizationSummaryResponse(organizationId, "Household", "ReadWrite", "BRL")]
         };
         var result = await RunAsync(["organizations", "list"], new FakeApiClientFactory(client));
 
         Assert.Equal(ExitCodes.Success, result.ExitCode);
         Assert.Equal(string.Empty, result.StandardError);
         using var json = JsonDocument.Parse(result.StandardOutput);
-        Assert.Equal(organizationId, json.RootElement[0].GetProperty("id").GetGuid());
+        Assert.Equal(organizationId, json.RootElement[0].GetProperty("organizationId").GetGuid());
         Assert.Equal("Household", json.RootElement[0].GetProperty("name").GetString());
     }
 
@@ -171,7 +171,7 @@ public sealed class ReadCommandTests
         var environment = new DictionaryEnvironment(new Dictionary<string, string?>
         {
             [CliConfiguration.ApiBaseUrlVariable] = "https://api.example.com",
-            [CliConfiguration.AccessTokenVariable] = "test-token"
+            [CliConfiguration.ApiKeyVariable] = "test-token"
         });
         var application = new CliApplication(environment, standardOutput, standardError, factory);
 

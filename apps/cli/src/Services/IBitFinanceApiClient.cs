@@ -4,8 +4,6 @@ namespace BitFinance.Cli.Services;
 
 public interface IBitFinanceApiClient
 {
-    Task<CurrentUserResponse> GetCurrentUserAsync(CancellationToken cancellationToken = default);
-
     Task<List<OrganizationSummaryResponse>> ListOrganizationsAsync(CancellationToken cancellationToken = default);
 
     Task<OrganizationDetailsResponse> GetOrganizationAsync(

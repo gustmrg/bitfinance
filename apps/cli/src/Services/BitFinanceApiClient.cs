@@ -19,11 +19,8 @@ public sealed class BitFinanceApiClient : IBitFinanceApiClient
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
     }
 
-    public Task<List<OrganizationSummaryResponse>> ListOrganizationsAsync(CancellationToken cancellationToken = default) =>
-        SendAsync<List<OrganizationSummaryResponse>>(HttpMethod.Get, ApiPath("organizations"), cancellationToken);
-
-    public Task<CurrentUserResponse> GetCurrentUserAsync(CancellationToken cancellationToken = default) =>
-        SendAsync<CurrentUserResponse>(HttpMethod.Get, ApiPath("identity/me"), cancellationToken);
+    public async Task<List<OrganizationSummaryResponse>> ListOrganizationsAsync(CancellationToken cancellationToken = default) =>
+        (await SendAsync<CurrentApiKeyResponse>(HttpMethod.Get, ApiPath("api-keys/current"), cancellationToken)).Organizations;
 
     public Task<OrganizationDetailsResponse> GetOrganizationAsync(
         Guid organizationId,
@@ -251,7 +248,7 @@ public sealed class BitFinanceApiClient : IBitFinanceApiClient
         CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(method, path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _configuration.AccessToken);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _configuration.ApiKey);
 
         using var response = await _httpClient.SendAsync(request, cancellationToken);
         if (!response.IsSuccessStatusCode)
@@ -325,7 +322,7 @@ public sealed class BitFinanceApiClient : IBitFinanceApiClient
     private HttpRequestMessage CreateRequest(HttpMethod method, string path)
     {
         var request = new HttpRequestMessage(method, path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _configuration.AccessToken);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _configuration.ApiKey);
         return request;
     }
 

@@ -1,10 +1,16 @@
 using BitFinance.Cli.Errors;
+using BitFinance.Cli.Models;
 using System.Globalization;
 
 namespace BitFinance.Cli.Commands;
 
 internal static class CliValueParsers
 {
+    public static DateOnly ParseCalendarDate(string value, string optionName) =>
+        DateOnly.TryParseExact(value, CalendarDateJsonConverter.Format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+            ? parsed
+            : throw CliException.InvalidArguments($"{optionName} must be a calendar date in yyyy-MM-dd format.");
+
     public static DateTimeOffset ParseRequiredDate(string value, string optionName) =>
         ParseOptionalDate(value, optionName)
         ?? throw CliException.InvalidArguments($"{optionName} is required.");
@@ -16,13 +22,12 @@ internal static class CliValueParsers
             return null;
         }
 
-        if (!DateTimeOffset.TryParse(
-                value,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.RoundtripKind,
-                out var parsed))
+        // RoundtripKind leaves a value without an offset as Unspecified. The machine's time zone would decide its day.
+        if (!DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dateTime)
+            || dateTime.Kind == DateTimeKind.Unspecified
+            || !DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
         {
-            throw CliException.InvalidArguments($"{optionName} must be an ISO 8601 date and time with an offset.");
+            throw CliException.InvalidArguments($"{optionName} must be an ISO 8601 date and time with an offset, such as 2026-08-20T12:00:00-03:00.");
         }
 
         return parsed;

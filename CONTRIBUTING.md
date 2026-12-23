@@ -106,7 +106,7 @@ Keep PRs small when possible. If a change affects multiple projects, call out ea
 
 Pull requests do not change app versions. See [`docs/deployment.md`](docs/deployment.md) for the full release and deployment flow. Each app is released on its own from the **Release** workflow (Actions → Release → Run workflow) on `main`:
 
-- `app`: `backend`, `frontend` or `mcp-server`
+- `app`: `backend`, `frontend`, `mcp-server` or `cli`
 - `version`: `patch`, `minor`, `major`, or an exact version such as `1.13.0`
 
 The workflow bumps the version, runs the same checks as pull requests, then commits `chore(release): prepare <app> vX.Y.Z`, tags `<app>/vX.Y.Z` and runs that app's publish and deploy workflow. If validation fails, nothing is committed or tagged.
@@ -118,4 +118,4 @@ node scripts/bump-version.mjs backend         # prints the current version
 node scripts/bump-version.mjs backend patch   # writes and prints the next version
 ```
 
-To republish a version that was already released, for example to roll back, run that app's publish workflow (Backend Publish, MCP Server Publish or Frontend Publish) with the version. It builds from the existing `<app>/vX.Y.Z` tag. Pushing a tag by hand does not deploy anything.
+To republish a version that was already released, for example to roll back, run that app's publish workflow (Backend Publish, MCP Server Publish, Frontend Publish or CLI Publish) with the version. It builds from the existing `<app>/vX.Y.Z` tag. Pushing a tag by hand does not deploy anything.

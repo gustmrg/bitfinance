@@ -13,8 +13,8 @@ public sealed class BitFinanceApiClientTests
     public async Task OrganizationRequests_UseExpectedRoutesAndBearerToken()
     {
         var organizationId = Guid.NewGuid();
-        var handler = new RecordingHandler(request => request.RequestUri!.AbsolutePath.EndsWith("organizations")
-            ? JsonResponse(HttpStatusCode.OK, "[]")
+        var handler = new RecordingHandler(request => request.RequestUri!.AbsolutePath.EndsWith("api-keys/current")
+            ? JsonResponse(HttpStatusCode.OK, """{"organizations":[]}""")
             : JsonResponse(
                 HttpStatusCode.OK,
                 $$"""
@@ -32,7 +32,7 @@ public sealed class BitFinanceApiClientTests
         await client.GetOrganizationAsync(organizationId);
 
         Assert.Equal(2, handler.Requests.Count);
-        Assert.Equal("/api/v1/organizations", handler.Requests[0].Uri.AbsolutePath);
+        Assert.Equal("/api/v1/api-keys/current", handler.Requests[0].Uri.AbsolutePath);
         Assert.Equal($"/api/v1/organizations/{organizationId}", handler.Requests[1].Uri.AbsolutePath);
         Assert.All(handler.Requests, request =>
         {
@@ -179,13 +179,13 @@ public sealed class BitFinanceApiClientTests
         await client.CreateBillAsync(
             organizationId,
             new CreateBillRequest(
-                "Rent", "Housing", "Upcoming", DateTimeOffset.Parse("2026-09-10T00:00:00Z"),
+                "Rent", "Housing", "Upcoming", new DateOnly(2026, 9, 10),
                 null, 1500m, null, BillFrequency.Monthly, null, "Monthly rent"));
         await client.UpdateBillAsync(
             organizationId,
             billId,
             new UpdateBillRequest(
-                "Rent", "Housing", "Paid", DateTimeOffset.Parse("2026-09-10T00:00:00Z"),
+                "Rent", "Housing", "Paid", new DateOnly(2026, 9, 10),
                 DateTimeOffset.Parse("2026-09-08T00:00:00Z"), 1500m, 1500m, string.Empty));
         await client.DeleteBillAsync(organizationId, billId);
         await client.StopBillSeriesAsync(organizationId, seriesId);
@@ -194,6 +194,7 @@ public sealed class BitFinanceApiClientTests
         Assert.Equal($"/api/v1/organizations/{organizationId}/bills", handler.Requests[0].Uri.AbsolutePath);
         Assert.Contains("\"frequency\":\"Monthly\"", handler.Requests[0].Body);
         Assert.Contains("\"notes\":\"Monthly rent\"", handler.Requests[0].Body);
+        Assert.Contains("\"dueDate\":\"2026-09-10\"", handler.Requests[0].Body);
         Assert.Equal(HttpMethod.Patch, handler.Requests[1].Method);
         Assert.Contains("\"notes\":\"\"", handler.Requests[1].Body);
         Assert.Equal(HttpMethod.Delete, handler.Requests[2].Method);
@@ -204,22 +205,19 @@ public sealed class BitFinanceApiClientTests
     }
 
     [Fact]
-    public async Task ExpenseMutationsAndCurrentUser_UseExpectedRoutesAndBodies()
+    public async Task ExpenseMutations_UseExpectedRoutesAndBodies()
     {
         var organizationId = Guid.NewGuid();
         var expenseId = Guid.NewGuid();
-        var handler = new RecordingHandler(request => request.RequestUri!.AbsolutePath.EndsWith("identity/me")
-            ? JsonResponse(HttpStatusCode.OK, """{"id":"user-123"}""")
-            : JsonResponse(
-                request.Method == HttpMethod.Post ? HttpStatusCode.Created : HttpStatusCode.OK,
-                $$"""{"id":"{{expenseId}}","occurredAt":"2026-08-20T12:00:00Z"}"""));
+        var handler = new RecordingHandler(request => JsonResponse(
+            request.Method == HttpMethod.Post ? HttpStatusCode.Created : HttpStatusCode.OK,
+            $$"""{"id":"{{expenseId}}","occurredAt":"2026-08-20T12:00:00Z"}"""));
         var client = CreateClient(handler);
 
-        var currentUser = await client.GetCurrentUserAsync();
         await client.CreateExpenseAsync(
             organizationId,
             new CreateExpenseRequest(
-                "Lunch", "Food", 42.5m, "Paid", null, currentUser.Id, null, "Pix"));
+                "Lunch", "Food", 42.5m, "Paid", null, null, "Pix"));
         await client.UpdateExpenseAsync(
             organizationId,
             expenseId,
@@ -227,12 +225,10 @@ public sealed class BitFinanceApiClientTests
                 "Lunch", "Food", 45m, "Paid", DateTimeOffset.Parse("2026-08-20T12:00:00Z"),
                 string.Empty, string.Empty));
 
-        Assert.Equal("/api/v1/identity/me", handler.Requests[0].Uri.AbsolutePath);
-        Assert.Equal(HttpMethod.Post, handler.Requests[1].Method);
-        Assert.Contains("\"createdBy\":\"user-123\"", handler.Requests[1].Body);
-        Assert.Contains("\"paymentMethod\":\"Pix\"", handler.Requests[1].Body);
-        Assert.Equal(HttpMethod.Patch, handler.Requests[2].Method);
-        Assert.Contains("\"paymentMethod\":\"\"", handler.Requests[2].Body);
+        Assert.Equal(HttpMethod.Post, handler.Requests[0].Method);
+        Assert.Contains("\"paymentMethod\":\"Pix\"", handler.Requests[0].Body);
+        Assert.Equal(HttpMethod.Patch, handler.Requests[1].Method);
+        Assert.Contains("\"paymentMethod\":\"\"", handler.Requests[1].Body);
     }
 
     [Fact]

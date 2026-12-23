@@ -26,13 +26,15 @@ Provide configuration through environment variables:
 
 ```bash
 export BITFINANCE_API_BASE_URL="https://<bitfinance-api-host>"
-export BITFINANCE_ACCESS_TOKEN="<access-token>"
+export BITFINANCE_API_KEY="bf_<your-api-key>"
 export BITFINANCE_API_VERSION="1"
 ```
 
-`BITFINANCE_API_BASE_URL` and `BITFINANCE_ACCESS_TOKEN` are required for API commands. `BITFINANCE_API_VERSION` is optional and defaults to `1`.
+`BITFINANCE_API_BASE_URL` and `BITFINANCE_API_KEY` are required for API commands. `BITFINANCE_API_VERSION` is optional and defaults to `1`.
 
-There is no default-organization setting. Every organization-scoped command requires `--organization-id`; omission is a command error and no API request is made. Access tokens are read only from the environment and are never accepted as command arguments or written to output.
+Create the API key in the web app. It acts as you, only in the organizations and with the access level you choose; see [API keys](../../docs/api-keys.md). `organizations list` shows what the key can reach.
+
+There is no default-organization setting. Every organization-scoped command requires `--organization-id`; omission is a command error and no API request is made. The API key is read only from the environment and is never accepted as command arguments or written to output.
 
 ## Commands
 
@@ -63,7 +65,7 @@ bitfinance-cli expenses list \
   --status Paid
 ```
 
-Create an expense using the authenticated token owner as `createdBy`:
+Create an expense, recorded as created by the API key's owner:
 
 ```bash
 bitfinance-cli expenses create \
@@ -83,7 +85,7 @@ bitfinance-cli bills create \
   --description "Rent" \
   --category Housing \
   --status Upcoming \
-  --due-date 2026-09-10T00:00:00-03:00 \
+  --due-date 2026-09-10 \
   --amount-due 1500.00 \
   --frequency Monthly
 ```
@@ -133,7 +135,7 @@ Exit codes:
 - `5`: network or timeout failure.
 - `130`: cancellation.
 
-Dates use ISO 8601, decimal values use invariant formatting, and enum-like values are case-insensitive. Update commands preserve optional notes or payment methods when their option is omitted; pass an empty value to clear a supported field.
+Bill due dates are calendar dates (`2026-09-10`). Every other date is an ISO 8601 date and time and must include an offset (`2026-08-20T12:00:00-03:00`), so the result does not depend on the machine's time zone. Decimal values use invariant formatting, and enum-like values are case-insensitive. Update commands preserve optional notes or payment methods when their option is omitted; pass an empty value to clear a supported field.
 
 ## Local Development
 
@@ -152,13 +154,4 @@ dotnet run --project apps/cli/src/BitFinance.Cli.csproj -- organizations list
 
 ## Versioning and Releases
 
-The CLI has independent SemVer starting at `0.1.0`. The version is stored in `apps/cli/src/BitFinance.Cli.csproj` and must match the release tag.
-
-To release version `0.1.0`:
-
-1. Set `Version` and `InformationalVersion` to the SemVer release value in the CLI project. Set `AssemblyVersion` and `FileVersion` to its numeric `major.minor.patch` value (without a prerelease suffix).
-2. Commit and merge the version change.
-3. Create and push tag `cli/v0.1.0`.
-4. The CLI Release workflow tests the project, builds native `linux-x64` and `linux-arm64` archives, smoke-tests them, creates `checksums.txt`, and publishes a GitHub Release.
-
-The workflow rejects malformed tags and tag/project version mismatches before publishing. Prerelease versions such as `0.2.0-beta.1` produce GitHub prereleases.
+The CLI has its own version, starting at `0.1.0`, and is released from the **Release** workflow like the other apps. See [Releases and deployment](../../docs/deployment.md). Prerelease versions such as `0.2.0-beta.1` are accepted.

@@ -5,9 +5,6 @@ namespace BitFinance.Cli.UnitTests;
 
 internal abstract class BitFinanceApiClientStub : IBitFinanceApiClient
 {
-    public virtual Task<CurrentUserResponse> GetCurrentUserAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(new CurrentUserResponse("test-user"));
-
     public virtual Task<List<OrganizationSummaryResponse>> ListOrganizationsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<List<OrganizationSummaryResponse>>([]);
 

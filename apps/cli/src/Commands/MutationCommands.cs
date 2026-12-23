@@ -43,7 +43,7 @@ public static class MutationCommands
         var description = RequiredTextOption("--description", "Bill description.");
         var category = RequiredChoiceOption("--category", "Bill category.", BillCategories);
         var status = RequiredChoiceOption("--status", "Bill status.", BillStatuses);
-        var dueDate = RequiredTextOption("--due-date", "Due date and time in ISO 8601 format.");
+        var dueDate = RequiredTextOption("--due-date", "Due date in yyyy-MM-dd format.");
         var amountDue = RequiredTextOption("--amount-due", "Amount due using invariant decimal formatting.");
         var paymentDate = OptionalTextOption("--payment-date", "Payment date and time in ISO 8601 format.");
         var amountPaid = OptionalTextOption("--amount-paid", "Amount paid using invariant decimal formatting.");
@@ -85,7 +85,7 @@ public static class MutationCommands
                     result.GetRequiredValue(description),
                     result.GetRequiredValue(category),
                     result.GetRequiredValue(status),
-                    CliValueParsers.ParseRequiredDate(result.GetRequiredValue(dueDate), "--due-date"),
+                    CliValueParsers.ParseCalendarDate(result.GetRequiredValue(dueDate), "--due-date"),
                     CliValueParsers.ParseOptionalDate(result.GetValue(paymentDate), "--payment-date"),
                     CliValueParsers.ParseRequiredDecimal(result.GetRequiredValue(amountDue), "--amount-due"),
                     CliValueParsers.ParseOptionalDecimal(result.GetValue(amountPaid), "--amount-paid"),
@@ -109,7 +109,7 @@ public static class MutationCommands
         var description = RequiredTextOption("--description", "Bill description.");
         var category = RequiredChoiceOption("--category", "Bill category.", BillCategories);
         var status = RequiredChoiceOption("--status", "Bill status.", BillStatuses);
-        var dueDate = RequiredTextOption("--due-date", "Due date and time in ISO 8601 format.");
+        var dueDate = RequiredTextOption("--due-date", "Due date in yyyy-MM-dd format.");
         var amountDue = RequiredTextOption("--amount-due", "Amount due using invariant decimal formatting.");
         var paymentDate = OptionalTextOption("--payment-date", "Payment date and time in ISO 8601 format.");
         var amountPaid = OptionalTextOption("--amount-paid", "Amount paid using invariant decimal formatting.");
@@ -128,7 +128,7 @@ public static class MutationCommands
                     result.GetRequiredValue(description),
                     result.GetRequiredValue(category),
                     result.GetRequiredValue(status),
-                    CliValueParsers.ParseRequiredDate(result.GetRequiredValue(dueDate), "--due-date"),
+                    CliValueParsers.ParseCalendarDate(result.GetRequiredValue(dueDate), "--due-date"),
                     CliValueParsers.ParseOptionalDate(result.GetValue(paymentDate), "--payment-date"),
                     CliValueParsers.ParseRequiredDecimal(result.GetRequiredValue(amountDue), "--amount-due"),
                     CliValueParsers.ParseOptionalDecimal(result.GetValue(amountPaid), "--amount-paid"),
@@ -202,10 +202,9 @@ public static class MutationCommands
         var amount = RequiredTextOption("--amount", "Amount using invariant decimal formatting.");
         var status = RequiredChoiceOption("--status", "Expense status.", ExpenseStatuses);
         var occurredAt = OptionalTextOption("--occurred-at", "Occurrence date and time in ISO 8601 format.");
-        var createdBy = OptionalTextOption("--created-by", "BitFinance user ID; defaults to the token owner.");
         var notes = OptionalTextOption("--notes", "Optional notes.");
         var paymentMethod = OptionalChoiceOption("--payment-method", "Payment method.", PaymentMethods);
-        AddOptions(command, organization, description, category, amount, status, occurredAt, createdBy, notes, paymentMethod);
+        AddOptions(command, organization, description, category, amount, status, occurredAt, notes, paymentMethod);
 
         SetApiAction(
             command,
@@ -215,19 +214,12 @@ public static class MutationCommands
             {
                 var resolvedNotes = result.GetValue(notes);
                 CliValueParsers.ValidateNotes(resolvedNotes);
-                var resolvedCreatedBy = result.GetValue(createdBy);
-                if (string.IsNullOrWhiteSpace(resolvedCreatedBy))
-                {
-                    resolvedCreatedBy = (await client.GetCurrentUserAsync(cancellationToken)).Id;
-                }
-
                 var request = new CreateExpenseRequest(
                     result.GetRequiredValue(description),
                     result.GetRequiredValue(category),
                     CliValueParsers.ParseRequiredDecimal(result.GetRequiredValue(amount), "--amount"),
                     result.GetRequiredValue(status),
                     CliValueParsers.ParseOptionalDate(result.GetValue(occurredAt), "--occurred-at"),
-                    resolvedCreatedBy,
                     resolvedNotes,
                     result.GetValue(paymentMethod));
                 return await client.CreateExpenseAsync(
