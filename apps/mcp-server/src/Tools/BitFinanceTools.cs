@@ -25,14 +25,14 @@ public sealed class BitFinanceTools
     }
 
     [McpServerTool]
-    [Description("Lists the organizations this agent's API key can access, with the access level in each: Read (read only) or ReadWrite (can also create, update and delete). Writes to a Read organization fail with 403.")]
+    [Description("Lists the organizations this agent's API key can access, with the access level in each: Read (read only) or ReadWrite (can also create, update and delete). Writes to a Read organization fail with 403. Also returns each organization's ISO 4217 currency; every amount in an organization is in that currency.")]
     public Task<List<ApiKeyOrganizationResponse>> bitfinance_list_organizations(CancellationToken cancellationToken = default)
     {
         return _apiClient.ListOrganizationsAsync(cancellationToken);
     }
 
     [McpServerTool]
-    [Description("Gets organization details and members. When organizationId is omitted, uses the API key's organization if it has only one.")]
+    [Description("Gets organization details and members, including the ISO 4217 currency that all of its amounts are in. When organizationId is omitted, uses the API key's organization if it has only one.")]
     public Task<OrganizationDetailsResponse> bitfinance_get_organization(
         [Description("Optional organization ID. Can be omitted when the API key has a single organization.")] Guid? organizationId = null,
         CancellationToken cancellationToken = default)

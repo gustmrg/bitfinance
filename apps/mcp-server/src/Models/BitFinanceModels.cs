@@ -5,7 +5,7 @@ namespace BitFinance.MCP.Models;
 
 public sealed record CurrentApiKeyResponse(Guid Id, string Name, DateTimeOffset? ExpiresAt, List<ApiKeyOrganizationResponse> Organizations);
 
-public sealed record ApiKeyOrganizationResponse(Guid OrganizationId, string Name, string Access);
+public sealed record ApiKeyOrganizationResponse(Guid OrganizationId, string Name, string Access, string Currency);
 
 public sealed class OrganizationDetailsResponse
 {
@@ -15,6 +15,7 @@ public sealed class OrganizationDetailsResponse
     public DateTimeOffset? UpdatedAt { get; init; }
     public OrganizationBudgetResponse? Budget { get; init; }
     public string PlanTier { get; init; } = string.Empty;
+    public string Currency { get; init; } = string.Empty;
     public DateTimeOffset PlanExpiresAt { get; init; }
     public List<OrganizationMemberResponse> Members { get; init; } = [];
 }
