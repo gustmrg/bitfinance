@@ -112,9 +112,10 @@ jobs:
             cli) NAME="BitFinance CLI" ;;
           esac
 
-          # Notes cover only this app's commits since its previous tag.
+          # Notes cover only this app's commits since its previous tag. Filtered
+          # with awk because grep -v exits 1 when there is no earlier tag.
           PREVIOUS="$(git ls-remote --tags --refs origin "refs/tags/$APP/v*" \
-            | sed 's|.*refs/tags/||' | grep -vxF "$TAG" | sort -V | tail -n 1)"
+            | sed 's|.*refs/tags/||' | awk -v tag="$TAG" '$0 != tag' | sort -V | tail -n 1)"
           ARGS=(--verify-tag --title "$NAME v$VERSION" --generate-notes)
           if [ -n "$PREVIOUS" ]; then
             ARGS+=(--notes-start-tag "$PREVIOUS")
