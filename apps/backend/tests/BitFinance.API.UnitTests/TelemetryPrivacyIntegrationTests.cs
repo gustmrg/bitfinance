@@ -123,8 +123,14 @@ public sealed class TelemetryPrivacyIntegrationTests
                 {
                     foreach (var attribute in scope) state.Add($"{attribute.Key}={attribute.Value}");
                 }, scopes);
-                Records.Add(JsonSerializer.Serialize(new { record.Body, record.FormattedMessage,
-                    Exception = record.Exception?.ToString(), record.Attributes, Scopes = scopes }));
+                Records.Add(JsonSerializer.Serialize(new
+                {
+                    record.Body,
+                    record.FormattedMessage,
+                    Exception = record.Exception?.ToString(),
+                    record.Attributes,
+                    Scopes = scopes
+                }));
             }
             return ExportResult.Success;
         }

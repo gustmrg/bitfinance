@@ -14,7 +14,7 @@ public class BillConfiguration : IEntityTypeConfiguration<Bill>
 
         builder.Property(b => b.Id)
             .HasColumnName("id");
-        
+
         builder.Property(b => b.Description)
             .HasColumnName("description")
             .HasColumnType("text")
@@ -23,42 +23,42 @@ public class BillConfiguration : IEntityTypeConfiguration<Bill>
         builder.Property(b => b.Notes)
             .HasColumnName("notes")
             .HasMaxLength(2000);
-        
+
         builder.Property(b => b.Category)
             .HasColumnName("category")
             .HasColumnType("text")
             .IsRequired();
-        
+
         builder.Property(b => b.Status)
             .HasColumnName("status")
-            .HasColumnType("text")  
+            .HasColumnType("text")
             .IsRequired();
-        
+
         builder.Property(b => b.DueDate)
             .HasColumnName("due_date")
             .HasColumnType("date")
             .IsRequired();
-        
+
         builder.Property(b => b.PaymentDate)
             .HasColumnName("payment_date")
             .HasColumnType("timestamp with time zone")
             .HasPrecision(3);
-        
+
         builder.Property(b => b.AmountDue)
             .HasColumnName("amount_due")
             .HasColumnType("numeric(10,2)")
             .IsRequired();
-        
+
         builder.Property(b => b.AmountPaid)
             .HasColumnName("amount_paid")
             .HasColumnType("numeric(10,2)");
-        
+
         builder.Property(b => b.CreatedAt)
             .HasColumnName("created_at")
             .HasColumnType("timestamp with time zone")
             .HasPrecision(3)
             .IsRequired();
-        
+
         builder.Property(b => b.UpdatedAt)
             .HasColumnName("updated_at")
             .HasColumnType("timestamp with time zone")

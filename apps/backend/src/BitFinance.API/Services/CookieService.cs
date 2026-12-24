@@ -18,7 +18,7 @@ public class CookieService : ICookieService
 
         if (maxAge <= TimeSpan.Zero)
             maxAge = TimeSpan.Zero;
-        
+
         var cookieOptions = new CookieOptions
         {
             HttpOnly = true,

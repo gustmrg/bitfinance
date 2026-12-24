@@ -12,11 +12,11 @@ public static class DatabaseExtensions
     public static IServiceCollection AddDatabaseContext(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("Database");
-        
+
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException("Database connection string not found in configuration or Key Vault.");
-        
-        services.AddDbContext<ApplicationDbContext>(options => 
+
+        services.AddDbContext<ApplicationDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql => npgsql.ConfigureDataSource(dataSource =>
             {
                 dataSource.Name = "bitfinance";
@@ -42,7 +42,7 @@ public static class DatabaseExtensions
 
         services.AddIdentityApiEndpoints<User>()
             .AddEntityFrameworkStores<ApplicationDbContext>();
-        
+
         return services;
     }
 }

@@ -40,7 +40,7 @@ public class BillsRepository : IBillsRepository
 
         return list;
     }
-    
+
     public async Task<(List<Bill> Items, int TotalCount, BillListSummary Summary)> GetAllByOrganizationAsync(
         Guid organizationId, int page, int pageSize, DateOnly today,
         DateOnly? startDate = null, DateOnly? endDate = null,
@@ -145,7 +145,7 @@ public class BillsRepository : IBillsRepository
     public async Task<Bill?> GetByIdAsync(Guid id)
     {
         Bill? bill;
-        
+
         if (IsCacheEnabled())
         {
             string key = _cache.GenerateKey<Bill>(id.ToString());
@@ -171,7 +171,7 @@ public class BillsRepository : IBillsRepository
                 .Include(b => b.BillSeries)
                 .FirstOrDefaultAsync(x => x.Id == id);
         }
-        
+
         return bill;
     }
 
@@ -235,7 +235,7 @@ public class BillsRepository : IBillsRepository
     {
         if (bills.Count == 0)
             return;
-        
+
         _dbContext.Bills.UpdateRange(bills);
         await _dbContext.SaveChangesAsync();
 
@@ -298,7 +298,7 @@ public class BillsRepository : IBillsRepository
     {
         _dbContext.Set<Bill>().Update(bill);
         await _dbContext.SaveChangesAsync();
-        
+
         if (IsCacheEnabled())
         {
             string key = _cache.GenerateKey<Bill>(bill.Id.ToString());
@@ -309,14 +309,14 @@ public class BillsRepository : IBillsRepository
     public async Task UpdateAsync(Bill bill, params Expression<Func<Bill, object>>[] properties)
     {
         _dbContext.Attach(bill);
-        
+
         var entry = _dbContext.Entry(bill);
 
         foreach (var property in properties)
         {
             entry.Property(property).IsModified = true;
         }
-        
+
         bill.UpdatedAt = DateTime.UtcNow;
         entry.Property(x => x.UpdatedAt).IsModified = true;
 

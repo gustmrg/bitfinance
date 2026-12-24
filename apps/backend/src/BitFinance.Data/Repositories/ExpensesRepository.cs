@@ -23,7 +23,7 @@ public class ExpensesRepository : IExpensesRepository
             .Where(b => b.OrganizationId == organizationId)
             .ToListAsync();
     }
-    
+
     public async Task<(List<Expense> Items, int TotalCount, int SummaryCount, decimal TotalAmount)> GetAllByOrganizationAsync(
         Guid organizationId,
         int page,

@@ -36,7 +36,7 @@ public class RedisCacheService : ICacheService
         string entityNamespacePrefix = "_" + entityType.Namespace;
         string assemblyVersionPrefix = "_" + entityType.Assembly.GetName().Version;
         string entityTypeNamePrefix = "_" + entityType.Name;
-        
+
         cacheKeyBuilder.Append(entityNamespacePrefix);
         cacheKeyBuilder.Append(assemblyVersionPrefix);
         cacheKeyBuilder.Append(entityTypeNamePrefix);
@@ -45,11 +45,11 @@ public class RedisCacheService : ICacheService
         {
             cacheKeyBuilder.Append($"_{entityId}");
         }
-        
+
         return cacheKeyBuilder.ToString();
     }
 
-    public async Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default) 
+    public async Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
         where T : class
     {
         string? cachedValue = await _cache.GetStringAsync(key, cancellationToken);
@@ -75,11 +75,11 @@ public class RedisCacheService : ICacheService
         cachedValue = await factory();
 
         await SetAsync(key, cachedValue, cancellationToken);
-        
+
         return cachedValue;
     }
 
-    public async Task SetAsync<T>(string key, T value, CancellationToken cancellationToken = default) 
+    public async Task SetAsync<T>(string key, T value, CancellationToken cancellationToken = default)
         where T : class
     {
         string cacheValue = JsonSerializer.Serialize(value, SerializerOptions);
@@ -96,10 +96,10 @@ public class RedisCacheService : ICacheService
         {
             AbsoluteExpirationRelativeToNow = expirationTime
         };
-        
+
         string cacheValue = JsonSerializer.Serialize(value, SerializerOptions);
 
-        await _cache.SetStringAsync(key, cacheValue,  options, cancellationToken);
+        await _cache.SetStringAsync(key, cacheValue, options, cancellationToken);
 
         CacheKeys.TryAdd(key, true);
     }
