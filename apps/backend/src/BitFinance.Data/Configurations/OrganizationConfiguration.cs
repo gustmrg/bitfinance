@@ -9,25 +9,25 @@ public class OrganizationConfiguration : IEntityTypeConfiguration<Organization>
     public void Configure(EntityTypeBuilder<Organization> builder)
     {
         builder.HasKey(o => o.Id);
-        
+
         builder.Property(o => o.Name).IsRequired();
-        
+
         builder.Property(o => o.CreatedAt)
             .HasColumnName("created_at")
             .HasColumnType("timestamp with time zone")
             .HasPrecision(3)
             .IsRequired();
-        
+
         builder.Property(o => o.UpdatedAt)
             .HasColumnName("updated_at")
             .HasColumnType("timestamp with time zone")
             .HasPrecision(3);
-        
+
         builder.Property(o => o.TimeZoneId)
             .HasColumnName("timezone_id")
             .HasDefaultValue("America/Sao_Paulo")
             .HasMaxLength(150);
-        
+
         builder.Property(o => o.Currency)
             .HasColumnName("currency")
             .HasConversion<string>()

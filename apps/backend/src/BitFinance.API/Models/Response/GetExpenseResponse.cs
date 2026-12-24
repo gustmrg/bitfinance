@@ -11,7 +11,7 @@ public class GetExpenseResponse
     public decimal Amount { get; set; }
     public DateTimeOffset OccurredAt { get; set; }
     public string CreatedBy { get; set; } = null!;
-    
+
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public ExpenseCategory Category { get; set; }
     [JsonConverter(typeof(JsonStringEnumConverter))]

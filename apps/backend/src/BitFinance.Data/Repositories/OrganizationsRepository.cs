@@ -20,7 +20,7 @@ public class OrganizationsRepository : IOrganizationsRepository
             .AsNoTracking()
             .ToListAsync();
     }
-    
+
     public async Task<List<Organization>> GetAllByUserIdAsync(string userId)
     {
         return await _dbContext.Set<Organization>()
@@ -64,7 +64,7 @@ public class OrganizationsRepository : IOrganizationsRepository
         _dbContext.Set<Organization>().Remove(organization);
         await _dbContext.SaveChangesAsync();
     }
-    
+
     public async Task SaveChangesAsync()
     {
         await _dbContext.SaveChangesAsync();

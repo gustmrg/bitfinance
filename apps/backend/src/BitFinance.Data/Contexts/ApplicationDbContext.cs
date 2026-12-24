@@ -25,39 +25,39 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
     public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
     public DbSet<ProviderWebhookReceipt> ProviderWebhookReceipts => Set<ProviderWebhookReceipt>();
-    
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
-        
-        foreach(var entity in builder.Model.GetEntityTypes())
+
+        foreach (var entity in builder.Model.GetEntityTypes())
         {
             // Replace table names
             entity.SetTableName(entity.GetTableName().ToSnakeCase());
 
             // Replace column names            
-            foreach(var property in entity.GetProperties())
+            foreach (var property in entity.GetProperties())
             {
                 var columnName = property.GetColumnName(StoreObjectIdentifier.Table(property.DeclaringEntityType.GetTableName(), null));
                 property.SetColumnName(columnName.ToSnakeCase());
             }
 
-            foreach(var key in entity.GetKeys())
+            foreach (var key in entity.GetKeys())
             {
                 key.SetName(key.GetName().ToSnakeCase());
             }
 
-            foreach(var key in entity.GetForeignKeys())
+            foreach (var key in entity.GetForeignKeys())
             {
                 key.SetConstraintName(key.GetConstraintName().ToSnakeCase());
             }
 
-            foreach(var index in entity.GetIndexes())
+            foreach (var index in entity.GetIndexes())
             {
                 index.SetDatabaseName(index.GetDatabaseName().ToSnakeCase());
             }
         }
-        
+
         builder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
     }
 }

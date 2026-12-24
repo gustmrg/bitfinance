@@ -51,7 +51,7 @@ public class BillStatusWorkerService : BackgroundService
                 WorkerTelemetry.MarkCurrentCycleFailed();
                 _logger.LogError(ex, "Unhandled error in bill status worker cycle");
             }
-            
+
             var now = DateTime.UtcNow;
             var nextHour = now.Date.AddHours(now.Hour + 1);
             var delay = nextHour - now;
@@ -110,7 +110,7 @@ public class BillStatusWorkerService : BackgroundService
             }
         }
     }
-    
+
     private async Task GenerateScheduledBills(List<Organization> organizations)
     {
         using IServiceScope scope = _serviceScopeFactory.CreateScope();
@@ -165,7 +165,7 @@ public class BillStatusWorkerService : BackgroundService
         try
         {
             var totalBillsUpdated = 0;
-            
+
             foreach (var organization in organizations)
             {
                 try
@@ -179,8 +179,8 @@ public class BillStatusWorkerService : BackgroundService
                     _logger.LogError(ex, "Error while processing upcoming bills for an organization.");
                 }
             }
-            
-            _logger.LogInformation("Updated {TotalBills} upcoming bills across {OrgCount} organizations at {DateTime}", 
+
+            _logger.LogInformation("Updated {TotalBills} upcoming bills across {OrgCount} organizations at {DateTime}",
                 totalBillsUpdated, organizations.Count, DateTimeOffset.Now);
         }
         catch (Exception ex)
@@ -189,7 +189,7 @@ public class BillStatusWorkerService : BackgroundService
             _logger.LogError(ex, "Error occurred while updating upcoming bills");
         }
     }
-    
+
     private async Task UpdateDueBills(List<Organization> organizations)
     {
         using IServiceScope scope = _serviceScopeFactory.CreateScope();
@@ -212,8 +212,8 @@ public class BillStatusWorkerService : BackgroundService
                     _logger.LogError(ex, "Error while processing due bills for an organization.");
                 }
             }
-            
-            _logger.LogInformation("Updated {TotalBills} due bills across {OrgCount} organizations at {DateTime}", 
+
+            _logger.LogInformation("Updated {TotalBills} due bills across {OrgCount} organizations at {DateTime}",
                 totalBillsUpdated, organizations.Count, DateTimeOffset.Now);
         }
         catch (Exception ex)
@@ -222,7 +222,7 @@ public class BillStatusWorkerService : BackgroundService
             _logger.LogError(ex, "Error occurred while updating due bills");
         }
     }
-    
+
     private async Task<int> ProcessUpcomingBillsForOrganization(Organization organization, IBillsRepository billsRepository)
     {
         var todayInOrgTimeZone = organization.GetCurrentLocalDate();
@@ -234,7 +234,7 @@ public class BillStatusWorkerService : BackgroundService
         foreach (var bill in upcomingBills)
         {
             var newStatus = bill.Status;
-            
+
             if (bill.DueDate == todayInOrgTimeZone)
             {
                 newStatus = BillStatus.Due;
@@ -255,10 +255,10 @@ public class BillStatusWorkerService : BackgroundService
         if (billsToUpdate.Count > 0)
         {
             await billsRepository.UpdateRangeAsync(billsToUpdate);
-            
+
             _logger.LogInformation("Updated {BillCount} upcoming bills for an organization.", billsToUpdate.Count);
         }
-        
+
         return billsToUpdate.Count;
     }
 
@@ -267,7 +267,7 @@ public class BillStatusWorkerService : BackgroundService
         var todayInOrgTimeZone = organization.GetCurrentLocalDate();
         var upcomingBills = await billsRepository.GetAllByOrganizationAndStatusAsync(
             organization.Id, BillStatus.Due);
-        
+
         var billsToUpdate = new List<Bill>();
 
         foreach (var bill in upcomingBills.Where(bill => bill.DueDate < todayInOrgTimeZone))
@@ -279,7 +279,7 @@ public class BillStatusWorkerService : BackgroundService
 
         if (billsToUpdate.Count <= 0) return billsToUpdate.Count;
         await billsRepository.UpdateRangeAsync(billsToUpdate);
-            
+
         _logger.LogInformation("Updated {BillCount} due bills for an organization.", billsToUpdate.Count);
 
         return billsToUpdate.Count;

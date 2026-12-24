@@ -71,7 +71,8 @@ public class BillsController : ControllerBase
         var bill = result.Value;
         return CreatedAtAction(nameof(GetBillById), new
         {
-            billId = bill.Id, organizationId = bill.OrganizationId
+            billId = bill.Id,
+            organizationId = bill.OrganizationId
         }, MapCreateBillResponse(bill));
     }
 
