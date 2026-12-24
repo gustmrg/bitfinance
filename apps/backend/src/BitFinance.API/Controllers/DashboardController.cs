@@ -58,7 +58,10 @@ public class DashboardController : ControllerBase
         var monthlyBudget = organization.Budget?.Amount;
         var localFrom = GetLocalDate(organization, effectiveFrom);
         var localTo = GetLocalDate(organization, effectiveTo);
-        var spentOnExpenses = await _expensesService.GetTotalAmountAsync(organizationId, effectiveFrom, effectiveTo);
+        var spentOnExpenses = await _expensesService.GetTotalAmountAsync(
+            organizationId,
+            GetUtcDateTime(organization, effectiveFrom),
+            GetUtcDateTime(organization, effectiveTo));
         var spentOnBills = await _billsService.GetPaidBillsTotalAsync(organizationId, localFrom, localTo);
         var spentThisMonth = spentOnExpenses + spentOnBills;
         var upcomingBillsSummary = await _billsService.GetUpcomingBillsSummaryAsync(organizationId, localFrom, localTo);
@@ -150,7 +153,10 @@ public class DashboardController : ControllerBase
         }
 
         var (effectiveFrom, effectiveTo) = GetEffectiveDateRange(organization, from, to);
-        var expenses = await _expensesService.GetRecentExpenses(organizationId, effectiveFrom, effectiveTo);
+        var expenses = await _expensesService.GetRecentExpenses(
+            organizationId,
+            GetUtcDateTime(organization, effectiveFrom),
+            GetUtcDateTime(organization, effectiveTo));
 
         var models = expenses.Select(x => new DashboardExpenseResponse
         {
@@ -176,11 +182,10 @@ public class DashboardController : ControllerBase
             return (from, to);
         }
 
-        var localNow = organization.GetCurrentLocalTime();
-        var monthStart = new DateTime(localNow.Year, localNow.Month, 1, 0, 0, 0, localNow.Kind);
-        var monthEnd = monthStart.AddMonths(1).AddTicks(-1);
+        var (monthStartUtc, monthEndUtc) = organization.GetCurrentMonthBoundariesUtc();
 
-        return (monthStart, monthEnd);
+        // The dashboard queries include the end of the range.
+        return (monthStartUtc, monthEndUtc.AddTicks(-1));
     }
 
     private static bool IsInvalidDateRange(DateTime? from, DateTime? to)
@@ -194,5 +199,13 @@ public class DashboardController : ControllerBase
             return null;
 
         return organization.GetLocalDate(dateTime.Value);
+    }
+
+    private static DateTime? GetUtcDateTime(Organization organization, DateTime? dateTime)
+    {
+        if (!dateTime.HasValue)
+            return null;
+
+        return organization.GetUtcDateTime(dateTime.Value);
     }
 }

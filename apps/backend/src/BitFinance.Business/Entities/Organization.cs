@@ -84,16 +84,6 @@ public class Organization
     public ICollection<Expense> Expenses { get; set; } = new List<Expense>();
 
     /// <summary>
-    /// Returns the current date and time in the organization's configured time zone.
-    /// </summary>
-    /// <returns>The current local <see cref="DateTime"/> for this organization.</returns>
-    public DateTime GetCurrentLocalTime()
-    {
-        var timeZone = ResolveTimeZone(TimeZoneId);
-        return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timeZone);
-    }
-
-    /// <summary>
     /// Returns the current date in the organization's configured time zone.
     /// </summary>
     /// <returns>The current local <see cref="DateOnly"/> for this organization.</returns>
@@ -117,6 +107,25 @@ public class Organization
         var localDateTime = TimeZoneInfo.ConvertTimeFromUtc(utcDateTime, ResolveTimeZone(TimeZoneId));
 
         return DateOnly.FromDateTime(localDateTime);
+    }
+
+    /// <summary>
+    /// Returns the UTC instant represented by a timestamp.
+    /// Unspecified values are read as wall-clock time in the organization's time zone.
+    /// </summary>
+    public DateTime GetUtcDateTime(DateTime dateTime)
+    {
+        if (dateTime.Kind != DateTimeKind.Unspecified)
+            return dateTime.ToUniversalTime();
+
+        var timeZone = ResolveTimeZone(TimeZoneId);
+
+        // ConvertTimeToUtc throws for local times skipped by a daylight saving change.
+        // The offset in force before the change moves them past the gap.
+        if (timeZone.IsInvalidTime(dateTime))
+            return DateTime.SpecifyKind(dateTime - timeZone.GetUtcOffset(dateTime), DateTimeKind.Utc);
+
+        return TimeZoneInfo.ConvertTimeToUtc(dateTime, timeZone);
     }
 
     /// <summary>
