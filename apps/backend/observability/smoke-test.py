@@ -101,6 +101,8 @@ def main():
             config = (HERE / 'alloy/config.alloy').read_text()
             config = config.replace('http://bitfinance-api:8080', f'http://host.docker.internal:{api_port}')
             config = config.replace('http://bitfinance-mcp-server:8090', f'http://host.docker.internal:{mcp_port}')
+            # The test waits for a readiness scrape, which production only runs every 30s.
+            config = config.replace('scrape_interval = "30s"', 'scrape_interval = "5s"')
             (temp / 'config.alloy').write_text(config)
             run('docker', 'run', '-d', '--name', alloy, '--memory', '192m', '--cpus', '0.25',
                 '--add-host', 'host.docker.internal:host-gateway',

@@ -34,6 +34,15 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      # Reads the cache that Main Validation saves for the backend.
+      - name: Restore NuGet packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-backend-${{ hashFiles('apps/backend/**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-backend-
+
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -47,7 +56,7 @@ jobs:
 
       - name: Build API and MCP server
         run: |
-          dotnet build apps/backend/BitFinance.sln --disable-build-servers -v:minimal
+          dotnet build apps/backend/src/BitFinance.API/BitFinance.API.csproj --disable-build-servers -v:minimal
           dotnet build apps/mcp-server/src/BitFinance.MCP.csproj --disable-build-servers -v:minimal
 
       - name: Run end-to-end telemetry smoke test
