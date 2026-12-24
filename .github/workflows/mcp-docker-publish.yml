@@ -119,8 +119,6 @@ jobs:
           file: ./apps/mcp-server/Dockerfile
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=mcp-${{ matrix.platform }}
-          cache-to: type=gha,scope=mcp-${{ matrix.platform }},mode=max
           outputs: type=image,"name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}",push-by-digest=true,name-canonical=true,push=true
 
       - name: Export digest
