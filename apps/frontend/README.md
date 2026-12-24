@@ -4,8 +4,8 @@ The BitFinance web client is a React 19, TypeScript, and Vite application. It
 uses typed services under `src/api`, TanStack Query for server state, and
 Zustand for the selected organization preference.
 
-Production is served from `https://bitfinance.gustavomiranda.dev`. API and
-health requests use same-origin `/api/v1` and `/health` routes.
+Production is served from `https://bitfinance.gustavomiranda.dev`. API requests
+use the same-origin `/api/v1` route.
 
 ## Run locally
 

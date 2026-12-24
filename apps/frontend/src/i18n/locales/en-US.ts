@@ -564,7 +564,6 @@ export const enUS = {
       offline: "You appear to be offline. Check your connection and try again.",
     },
     api: {
-      healthFailed: "Health check failed with {{status}}",
       apiKeys: {
         list: "Could not load your API keys.",
         create: "Could not create the API key.",

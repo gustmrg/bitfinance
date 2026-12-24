@@ -567,7 +567,6 @@ export const ptBR = {
       offline: "Parece que você está offline. Verifique sua conexão e tente novamente.",
     },
     api: {
-      healthFailed: "A verificação de saúde falhou com {{status}}",
       apiKeys: {
         list: "Não foi possível carregar suas chaves de API.",
         create: "Não foi possível criar a chave de API.",
