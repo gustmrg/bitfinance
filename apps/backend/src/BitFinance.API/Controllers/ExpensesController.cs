@@ -271,7 +271,7 @@ public class ExpensesController : ControllerBase
         expense.Category = category;
         expense.Amount = request.Amount;
         expense.Status = status;
-        expense.OccurredAt = request.OccurredAt ?? DateTime.UtcNow;
+        expense.OccurredAt = request.OccurredAt?.ToUniversalTime() ?? DateTime.UtcNow;
         if (request.Notes is not null)
             expense.Notes = NormalizeNotes(request.Notes);
         if (request.PaymentMethod is not null)

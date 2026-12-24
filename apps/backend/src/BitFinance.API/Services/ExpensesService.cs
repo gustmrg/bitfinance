@@ -106,7 +106,7 @@ public class ExpensesService : IExpensesService
             Category = data.Category,
             Amount = data.Amount,
             Status = data.Status,
-            OccurredAt = data.OccurredAt,
+            OccurredAt = data.OccurredAt.ToUniversalTime(),
             CreatedAt = DateTime.UtcNow,
             CreatedByUserId = data.CreatedByUserId,
             OrganizationId = organizationId,
