@@ -12,6 +12,12 @@ permissions:
   contents: read
   pull-requests: read
 
+# A new push to a pull request cancels the run it supersedes. Runs on main are
+# grouped by run id, so they never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   changes:
     runs-on: ubuntu-latest
