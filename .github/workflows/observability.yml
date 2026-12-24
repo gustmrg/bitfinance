@@ -17,10 +17,32 @@ on:
       - '.github/workflows/observability.yml'
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
+  tested:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      tested: ${{ steps.tested.outputs.tested }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Check whether the pull request already tested these files
+        id: tested
+        uses: ./.github/actions/already-tested
+        with:
+          workflow: observability.yml
+
   observability:
+    needs: tested
+    # The tested job is skipped on pull requests, so this cannot rely on success().
+    if: ${{ !cancelled() && needs.tested.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -9,6 +9,7 @@ on:
       - main
 
 permissions:
+  actions: read
   contents: read
   pull-requests: read
 
@@ -16,15 +17,23 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      frontend: ${{ steps.filter.outputs.frontend }}
-      backend: ${{ steps.filter.outputs.backend }}
-      mcp: ${{ steps.filter.outputs.mcp }}
-      cli: ${{ steps.filter.outputs.cli }}
+      frontend: ${{ steps.tested.outputs.tested != 'true' && steps.filter.outputs.frontend }}
+      backend: ${{ steps.tested.outputs.tested != 'true' && steps.filter.outputs.backend }}
+      mcp: ${{ steps.tested.outputs.tested != 'true' && steps.filter.outputs.mcp }}
+      cli: ${{ steps.tested.outputs.tested != 'true' && steps.filter.outputs.cli }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
+
+      - name: Check whether the pull request already tested these files
+        id: tested
+        if: github.event_name == 'push'
+        uses: ./.github/actions/already-tested
+        with:
+          workflow: main-validation.yml
 
       - name: Detect changed paths
         id: filter

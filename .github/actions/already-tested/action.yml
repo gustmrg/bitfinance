@@ -1,0 +1,36 @@
+name: Already tested
+description: >-
+  Reports whether the pushed commit merges a pull request that was up to date
+  with main and passed the given workflow, so main has the exact files it tested.
+
+inputs:
+  workflow:
+    description: "Workflow file that must have passed on the pull request"
+    required: true
+
+outputs:
+  tested:
+    description: "true when running the workflow again would repeat the same checks"
+    value: ${{ steps.check.outputs.tested }}
+
+runs:
+  using: composite
+  steps:
+    # Needs a checkout with fetch-depth 2 to see the merge commit's parents.
+    - id: check
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        WORKFLOW: ${{ inputs.workflow }}
+      run: |
+        set -euo pipefail
+        TESTED=false
+        if PR_HEAD="$(git rev-parse --verify --quiet 'HEAD^2')" \
+          && [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse "$PR_HEAD^{tree}")" ]; then
+          PASSED="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW/runs?head_sha=$PR_HEAD&event=pull_request&status=success" --jq .total_count || echo 0)"
+          if [ "$PASSED" -gt 0 ]; then
+            TESTED=true
+            echo "$WORKFLOW already passed on these exact files at $PR_HEAD."
+          fi
+        fi
+        echo "tested=$TESTED" >> "$GITHUB_OUTPUT"
